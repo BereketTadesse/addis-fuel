@@ -1,0 +1,143 @@
+[
+  {
+    "id": "osm_412558901",
+    "name": "TotalEnergies - Meskel Square",
+    "amharicName": "ቶታል መስቀል አደባባይ",
+    "brand": "TotalEnergies",
+    "subCity": "Kirkos",
+    "landmark": "Near Exhibition Center",
+    "lat": 9.0108,
+    "lng": 38.7613
+  },
+  {
+    "id": "osm_412558902",
+    "name": "NOC - Bole Africa Ave",
+    "amharicName": "ኖክ ቦሌ አፍሪካ ጎዳና",
+    "brand": "NOC",
+    "subCity": "Bole",
+    "landmark": "Near Brass Hospital",
+    "lat": 8.9972,
+    "lng": 38.7868
+  },
+  {
+    "id": "osm_412558903",
+    "name": "TotalEnergies - Bole Medhanialem",
+    "amharicName": "ቶታል ቦሌ መድኃኔዓለም",
+    "brand": "TotalEnergies",
+    "subCity": "Bole",
+    "landmark": "Near Medhanialem Church",
+    "lat": 8.9994,
+    "lng": 38.7905
+  },
+  {
+    "id": "osm_412558904",
+    "name": "OLA Energy - Mexico Square",
+    "amharicName": "ኦላ ሜክሲኮ አደባባይ",
+    "brand": "OLA Energy",
+    "subCity": "Lideta",
+    "landmark": "Mexico Roundabout",
+    "lat": 9.0102,
+    "lng": 38.7453
+  },
+  {
+    "id": "osm_412558905",
+    "name": "Yetebaberut (YBP) - Megenagna",
+    "amharicName": "የተባበሩት መገናኛ",
+    "brand": "Yetebaberut (YBP)",
+    "subCity": "Yeka",
+    "landmark": "Megenagna Interchange",
+    "lat": 9.0205,
+    "lng": 38.8012
+  },
+  {
+    "id": "osm_412558906",
+    "name": "TotalEnergies - Kazanchis",
+    "amharicName": "ቶታል ካዛንቺስ",
+    "brand": "TotalEnergies",
+    "subCity": "Kirkos",
+    "landmark": "ECA / Menelik II Ave",
+    "lat": 9.0181,
+    "lng": 38.7689
+  },
+  {
+    "id": "osm_412558907",
+    "name": "NOC - Piassa De Gaulle",
+    "amharicName": "ኖክ ፒያሳ ዴጎል",
+    "brand": "NOC",
+    "subCity": "Arada",
+    "landmark": "Churchill Ave",
+    "lat": 9.0338,
+    "lng": 38.7518
+  },
+  {
+    "id": "osm_412558908",
+    "name": "TotalEnergies - Gotera",
+    "amharicName": "ቶታል ጎተራ",
+    "brand": "TotalEnergies",
+    "subCity": "Kirkos",
+    "landmark": "Gotera Interchange",
+    "lat": 8.9912,
+    "lng": 38.7586
+  },
+  {
+    "id": "osm_412558909",
+    "name": "OLA Energy - Saris",
+    "amharicName": "ኦላ ሳሪስ",
+    "brand": "OLA Energy",
+    "subCity": "Nifas Silk",
+    "landmark": "Saris Ring Road",
+    "lat": 8.9675,
+    "lng": 38.7651
+  },
+  {
+    "id": "osm_412558910",
+    "name": "Gomeju Oil - CMC",
+    "amharicName": "ጎመጁ ሲኤምሲ",
+    "brand": "Gomeju",
+    "subCity": "Yeka",
+    "landmark": "CMC Michael",
+    "lat": 9.0238,
+    "lng": 38.8421
+  },
+  {
+    "id": "osm_412558911",
+    "name": "NOC - Sarbet",
+    "amharicName": "ኖክ ሳርቤት",
+    "brand": "NOC",
+    "subCity": "Nifas Silk",
+    "landmark": "Old Airport / Pushkin",
+    "lat": 8.9997,
+    "lng": 38.7369
+  },
+  {
+    "id": "osm_412558912",
+    "name": "Taf Oil - Merkato",
+    "amharicName": "ታፍ መርካቶ",
+    "brand": "Taf",
+    "subCity": "Addis Ketema",
+    "landmark": "Autobus Tera",
+    "lat": 9.0308,
+    "lng": 38.7346
+  },
+  {
+    "id": "osm_412558913",
+    "name": "TotalEnergies - Ayat",
+    "amharicName": "ቶታል አያት",
+    "brand": "TotalEnergies",
+    "subCity": "Lemi Kura",
+    "landmark": "Ayat Roundabout",
+    "lat": 9.0189,
+    "lng": 38.8712
+  },
+  {
+    "id": "osm_412558914",
+    "name": "Yetebaberut (YBP) - Summit",
+    "amharicName": "የተባበሩት ሰሚት",
+    "brand": "Yetebaberut (YBP)",
+    "subCity": "Bole",
+    "landmark": "Summit Condominiums",
+    "lat": 9.0044,
+    "lng": 38.8364
+  }
+]
+

@@ -1,0 +1,19 @@
+{
+  "name": "Addis Fuel Tracker",
+  "short_name": "Addis Fuel",
+  "description": "Crowd-sourced live benzine and nafta availability across Addis Ababa fuel stations.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8FF",
+  "theme_color": "#0F2C59",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+

@@ -1,0 +1,72 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() { return exists(/databases/$(db)/documents/admins/$(uid())); }
+    function userPath() { return /databases/$(db)/documents/users/$(uid()); }
+    function notBanned() { return !exists(userPath()) || get(userPath()).data.banned == false; }
+    // True only when this write also updated the user's rate-limit document
+    function passedRateLimit() { return getAfter(userPath()).data.lastReportAt == request.time; }
+
+    match /reports/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if signedIn() && notBanned() && passedRateLimit()
+        && request.resource.data.keys().hasOnly(['stationId','fuel','status','uid','createdAt','expireAt'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.fuel in ['benzine', 'nafta']
+        && request.resource.data.status in ['available', 'queue', 'empty']
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && uid() == userId;
+      allow create: if uid() == userId
+        && request.resource.data.banned == false
+        && request.resource.data.trust == 1.0
+        && request.resource.data.lastReportAt == request.time
+        && request.resource.data.dayStart == request.time.date()
+        && request.resource.data.reportsToday == 1;
+      allow update: if isAdmin() || (uid() == userId
+        && request.resource.data.banned == resource.data.banned
+        && request.resource.data.trust == resource.data.trust
+        && request.resource.data.lastReportAt == request.time
+        && request.time > resource.data.lastReportAt + duration.value(60, 's')
+        && ((resource.data.dayStart == request.time.date()
+              && request.resource.data.dayStart == resource.data.dayStart
+              && request.resource.data.reportsToday == resource.data.reportsToday + 1
+              && request.resource.data.reportsToday <= 30)
+          || (resource.data.dayStart != request.time.date()
+              && request.resource.data.dayStart == request.time.date()
+              && request.resource.data.reportsToday == 1)));
+    }
+
+    match /live/{city} {
+      allow read: if true;
+      allow update: if isAdmin() || (signedIn() && notBanned() && passedRateLimit()
+        && request.resource.data.diff(resource.data).affectedKeys().size() == 1);
+    }
+
+    match /pendingStations/{id} {
+      allow read: if true;
+      allow create: if signedIn() && notBanned()
+        && request.resource.data.keys().hasOnly(['name','brand','lat','lng','addedBy','confirmedBy','createdAt'])
+        && request.resource.data.addedBy == uid()
+        && request.resource.data.confirmedBy == [uid()]
+        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.createdAt == request.time;
+      // Confirming = adding your own id once, nothing else changes
+      allow update: if isAdmin() || (signedIn() && notBanned()
+        && !(uid() in resource.data.confirmedBy)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmedBy'])
+        && request.resource.data.confirmedBy == resource.data.confirmedBy.concat([uid()]));
+      allow delete: if isAdmin();
+    }
+
+    match /admins/{id} {
+      allow read, write: if false; // created by hand in the Firebase console
+    }
+  }
+}
+

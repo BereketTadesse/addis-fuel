@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport"/><meta content="mobile_tab" name="shell-type"/><title>Addis Fuel Tracker</title><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{width:100vw;margin:0;padding:0;background-color:#faf8ff;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}.material-symbols-outlined{font-variation-settings:'FILL' 1,'wght' 700,'GRAD' 0,'opsz' 24;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"on-secondary-fixed":"#00210a","on-surface-variant":"#44474f","on-error-container":"#93000a","surface-container-low":"#f2f3ff","on-primary":"#ffffff","tertiary":"#2a1200","on-tertiary-container":"#de7b0e","on-secondary-container":"#007233","on-primary-fixed-variant":"#2d4674","surface-bright":"#faf8ff","on-secondary":"#ffffff","on-tertiary-fixed":"#2f1500","outline-variant":"#c4c6d0","surface-container-highest":"#dae2fd","primary-fixed-dim":"#aec7fd","secondary-container":"#92f5a4","on-tertiary-fixed-variant":"#6e3900","inverse-on-surface":"#eef0ff","inverse-primary":"#aec7fd","tertiary-fixed":"#ffdcc3","surface-container-high":"#e2e7ff","on-surface":"#131b2e","secondary-fixed":"#95f8a7","error-container":"#ffdad6","primary-container":"#0f2c59","surface-dim":"#d2d9f4","on-primary-container":"#7c94c8","surface":"#faf8ff","on-primary-fixed":"#001a41","on-tertiary":"#ffffff","on-secondary-fixed-variant":"#005323","outline":"#747780","secondary-fixed-dim":"#79db8d","tertiary-container":"#492400","primary-fixed":"#d8e2ff","surface-container":"#eaedff","primary":"#00173b","background":"#faf8ff","inverse-surface":"#283044","secondary":"#006d30","on-error":"#ffffff","surface-container-lowest":"#ffffff","on-background":"#131b2e","tertiary-fixed-dim":"#ffb77d","surface-variant":"#dae2fd","surface-tint":"#465e8e","error":"#ba1a1a"},"borderRadius":{"DEFAULT":"0.125rem","lg":"0.25rem","xl":"0.5rem","full":"0.75rem"},"spacing":{"gutter":"1rem","space-lg":"1rem","space-xs":"0.25rem","margin":"1.5rem","space-xl":"1.5rem","space-md":"0.75rem","margin-mobile":"1rem","space-sm":"0.5rem","gutter-mobile":"0.75rem"},"fontFamily":{"label-sm":["Inter"],"label-md":["Inter"],"headline-lg":["Inter"],"headline-md":["Inter"],"label-lg":["Inter"],"body-sm":["Inter"],"body-lg":["Inter"],"body-md":["Inter"],"headline-lg-mobile":["Inter"],"headline-sm":["Inter"]},"fontSize":{"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"700"}],"label-md":["13px",{"lineHeight":"18px","letterSpacing":"0.03em","fontWeight":"700"}],"headline-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"800"}],"headline-md":["22px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"700"}],"label-lg":["15px",{"lineHeight":"20px","letterSpacing":"0.02em","fontWeight":"700"}],"body-sm":["13px",{"lineHeight":"18px","letterSpacing":"0.015em","fontWeight":"500"}],"body-lg":["16px",{"lineHeight":"24px","letterSpacing":"0.01em","fontWeight":"500"}],"body-md":["14px",{"lineHeight":"22px","letterSpacing":"0.01em","fontWeight":"400"}],"headline-lg-mobile":["26px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"800"}],"headline-sm":["18px",{"lineHeight":"24px","letterSpacing":"0em","fontWeight":"700"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased flex flex-col min-h-screen selection:bg-secondary-container"><header class="fixed top-0 w-full z-50 pt-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-28 px-margin-mobile flex flex-col justify-between py-space-sm"><div class="flex items-center justify-between gap-space-sm"><div class="flex items-center gap-space-sm min-w-0"><img alt="Addis Fuel Tracker Logo" class="h-8 w-auto object-contain shrink-0" src="https://lh3.googleusercontent.com/aida/ALJJyrADcihqvqgWGXSun95Leywt-OXZHPh68hukLs5w5OXnu9s0FcpODff-BagflVK87YAwxzL0k4OH-xesC-PgMNyXfwi_hvRJrjPGeLF4YalDRY1CwoDHTlIMlPoMURUNy8wTjlcAOlj2CyQFugJA-JHRukqcNXCAY_qHpWrzTl1e3P5e4LBJzJmbcPsBvaWTNH3FY4dh514BGiLklBzh53M5mH8dGTL2I_moVn1hItYZ"/><div class="flex flex-col min-w-0"><span class="font-label-md text-label-md text-primary tracking-tight truncate uppercase">Addis Fuel Tracker</span><span class="font-label-sm text-label-sm text-on-surface-variant truncate">Live Map</span></div></div><div class="flex items-center gap-space-xs shrink-0"><button class="min-h-[48px] px-space-sm bg-surface-container-high hover:bg-surface-container-highest text-primary flex items-center gap-space-xs rounded-full transition-colors active:scale-95" type="button"><span class="material-symbols-outlined text-[16px] animate-spin text-secondary">autorenew</span><span class="font-label-sm text-label-sm whitespace-nowrap">Updated 2m ago</span></button><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div><div class="grid grid-cols-2 gap-space-xs bg-surface-container p-space-xs rounded-lg"><button class="min-h-[48px] w-full flex items-center justify-center gap-space-xs bg-primary text-on-primary rounded-lg font-label-md text-label-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-all" type="button"><span class="material-symbols-outlined text-[18px]">local_gas_station</span><span>Benzine (Petrol)</span></button><button class="min-h-[48px] w-full flex items-center justify-center gap-space-xs bg-transparent hover:bg-surface-container-high text-on-surface-variant rounded-lg font-label-md text-label-md transition-all" type="button"><span class="material-symbols-outlined text-[18px]">oil_barrel</span><span>Nafta (Diesel)</span></button></div></div></header><main class="flex-1 flex flex-col relative w-full pt-28 pb-32 bg-surface"><div class="flex flex-col w-full relative select-none">
+<!-- Top Fixed Floating Controls (Directly below header) -->
+<div class="sticky top-0 z-30 flex flex-col gap-space-xs px-margin-mobile pt-space-xs pb-space-sm bg-surface/95 backdrop-blur-md">
+<!-- City Quick Overview Pill Banner -->
+<div class="flex items-center justify-between gap-space-xs py-space-xs px-space-sm bg-surface-container rounded-lg">
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-on-surface">5 Available</span>
+</div>
+<div class="w-1 h-3 bg-outline-variant/40 rounded-full"></div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-on-tertiary-container"></span>
+<span class="font-label-sm text-label-sm text-on-surface">3 Long Queue</span>
+</div>
+<div class="w-1 h-3 bg-outline-variant/40 rounded-full"></div>
+<div class="flex items-center gap-1.5">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span class="font-label-sm text-label-sm text-on-surface">4 Empty</span>
+</div>
+</div>
+<!-- Area Filter Chips (Horizontal Scroll, 48px touch targets) -->
+<div class="flex items-center gap-space-xs overflow-x-auto no-scrollbar py-0.5" id="zone-filter-container">
+<button class="zone-filter min-h-[48px] px-space-lg rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all" data-zone="all" type="button">
+        All Addis
+      </button>
+<button class="zone-filter min-h-[48px] px-space-lg rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.05)]" data-zone="kirkos" type="button">
+        Kirkos / Meskel
+      </button>
+<button class="zone-filter min-h-[48px] px-space-lg rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.05)]" data-zone="bole" type="button">
+        Bole (Africa Ave)
+      </button>
+<button class="zone-filter min-h-[48px] px-space-lg rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.05)]" data-zone="arada" type="button">
+        Arada / Piassa
+      </button>
+<button class="zone-filter min-h-[48px] px-space-lg rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.05)]" data-zone="yeka" type="button">
+        Yeka / Megenagna
+      </button>
+</div>
+</div>
+<!-- Interactive Vector Map Canvas -->
+<div class="relative w-full h-[620px] bg-[#eef3f9] overflow-hidden">
+<!-- Stylized Addis Ababa Map Graphic SVG -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" preserveaspectratio="xMidYMid slice" viewbox="0 0 420 620" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<!-- Pulse Glow Gradient for User Location -->
+<radialgradient cx="50%" cy="50%" id="user-pulse-glow" r="50%">
+<stop offset="0%" stop-color="#0f2c59" stop-opacity="0.35"></stop>
+<stop offset="70%" stop-color="#0f2c59" stop-opacity="0.12"></stop>
+<stop offset="100%" stop-color="#0f2c59" stop-opacity="0"></stop>
+</radialgradient>
+</defs>
+<!-- Urban Park Greens & Open Public Zones -->
+<path d="M 170 140 Q 210 110 240 145 T 220 200 J 160 180 Z" fill="#d9f0df" opacity="0.85"></path>
+<text fill="#006d30" font-size="9" font-weight="700" letter-spacing="0.5" x="185" y="160">AFRICA PARK</text>
+<rect fill="#d9f0df" height="50" opacity="0.7" rx="8" width="85" x="290" y="270"></rect>
+<text fill="#006d30" font-size="9" font-weight="700" x="300" y="295">BOLE BUFFER PARK</text>
+<path d="M 60 210 L 110 220 L 95 270 L 45 255 Z" fill="#d9f0df" opacity="0.65"></path>
+<text fill="#006d30" font-size="8.5" font-weight="700" x="60" y="245">MEXICO PK</text>
+<!-- Secondary Roads Network -->
+<g opacity="0.95" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5">
+<line x1="-20" x2="450" y1="90" y2="120"></line>
+<line x1="30" x2="160" y1="20" y2="280"></line>
+<line x1="280" x2="330" y1="30" y2="400"></line>
+<line x1="80" x2="380" y1="360" y2="240"></line>
+<line x1="120" x2="400" y1="420" y2="460"></line>
+<line x1="50" x2="260" y1="490" y2="520"></line>
+<line x1="180" x2="320" y1="40" y2="180"></line>
+</g>
+<!-- Primary Arterial Highways & Express Corridors (Addis Main Avenues) -->
+<!-- Ring Road Arch (South-East Arc) -->
+<path d="M -30 520 C 130 530, 270 480, 430 380" fill="none" stroke="#dae2fd" stroke-width="11"></path>
+<path d="M -30 520 C 130 530, 270 480, 430 380" fill="none" opacity="0.75" stroke="#7c94c8" stroke-dasharray="8 3" stroke-width="6"></path>
+<!-- Africa Avenue / Bole Road (NW to SE corridor) -->
+<path d="M 195 260 L 350 490" fill="none" stroke="#ffdcc3" stroke-width="12"></path>
+<path d="M 195 260 L 350 490" fill="none" stroke="#de7b0e" stroke-opacity="0.6" stroke-width="4"></path>
+<!-- East-West Axis (Torhailoch -> Mexico -> Meskel -> Megenagna) -->
+<path d="M -20 270 L 105 270 L 195 260 L 360 170 L 440 150" fill="none" stroke="#ffdcc3" stroke-width="11"></path>
+<path d="M -20 270 L 105 270 L 195 260 L 360 170 L 440 150" fill="none" stroke="#de7b0e" stroke-opacity="0.6" stroke-width="4"></path>
+<!-- North-South Axis (Piassa -> Churchill -> Mexico / Gotera) -->
+<path d="M 115 50 L 115 160 L 105 270 L 160 440 L 175 580" fill="none" stroke="#ffffff" stroke-width="9"></path>
+<!-- Menelik II / Kazanchis Corridor -->
+<path d="M 195 260 L 225 140 L 210 60" fill="none" stroke="#ffffff" stroke-width="8"></path>
+<!-- Major Addis Roundabouts & Squares (Geometric Landmarks) -->
+<!-- Meskel Square (Core Transportation Hub) -->
+<ellipse cx="195" cy="260" fill="#dae2fd" rx="26" ry="18" stroke="#00173b" stroke-width="2.5"></ellipse>
+<rect fill="#00173b" height="26" rx="4" width="30" x="180" y="247"></rect>
+<text fill="#ffffff" font-size="8.5" font-weight="800" text-anchor="middle" x="195" y="263">MESKEL</text>
+<!-- Mexico Square -->
+<circle cx="105" cy="270" fill="#eaedff" r="14" stroke="#0f2c59" stroke-width="2"></circle>
+<text fill="#0f2c59" font-size="7.5" font-weight="800" text-anchor="middle" x="105" y="274">MEXICO</text>
+<!-- Megenagna Interchange -->
+<circle cx="360" cy="170" fill="#eaedff" r="15" stroke="#0f2c59" stroke-width="2"></circle>
+<text fill="#0f2c59" font-size="7.5" font-weight="800" text-anchor="middle" x="360" y="174">MEGENAGNA</text>
+<!-- Gotera Interchange -->
+<circle cx="160" cy="440" fill="#eaedff" r="15" stroke="#0f2c59" stroke-width="2"></circle>
+<text fill="#0f2c59" font-size="7.5" font-weight="800" text-anchor="middle" x="160" y="444">GOTERA</text>
+<!-- Road Nomenclature Badges -->
+<g fill="#44474f" font-size="8.5" font-weight="700" letter-spacing="0.4">
+<text transform="rotate(54 280 380)" x="280" y="380">AFRICA AVE (BOLE RD)</text>
+<text x="70" y="110">CHURCHILL AVE</text>
+<text transform="rotate(-26 245 165)" x="245" y="165">HAILE GEBRE SELASSIE ST</text>
+<text x="210" y="500">RING ROAD S-EXPRESS</text>
+</g>
+</svg>
+<!-- 'You Are Here' User Location Indicator (Kazanchis / Meskel border) -->
+<div aria-label="Your current position" class="absolute left-[208px] top-[228px] -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10">
+<div class="w-12 h-12 rounded-full animate-ping bg-[#0f2c59]/25 absolute"></div>
+<div class="w-6 h-6 rounded-full bg-surface-container-lowest flex items-center justify-center shadow-md">
+<div class="w-3.5 h-3.5 rounded-full bg-primary border-2 border-surface-container-lowest"></div>
+</div>
+<span class="absolute top-6 whitespace-nowrap bg-primary text-on-primary font-label-sm text-label-sm px-1.5 py-0.5 rounded shadow">You are here</span>
+</div>
+<!-- STATION MARKERS LAYER (Interactive 48px hitboxes with rich dual-coded visual badges) -->
+<!-- Station 1: TotalEnergies Meskel Square (GREEN - Selected by Default) -->
+<div class="station-pin absolute left-[200px] top-[270px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="In Stock" data-id="st-1" data-nafta="Long Queue (25m)" data-name="TotalEnergies Meskel" data-queue="Fast moving (3-4 cars)" data-status="green" data-time="4m">
+<div class="flex flex-col items-center">
+<!-- Floating Glanceable Pill -->
+<div class="flex items-center gap-1 bg-[#15803d] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">local_gas_station</span>
+<span class="font-label-sm text-label-sm leading-none">Total Meskel • 4m</span>
+<span class="material-symbols-outlined text-[13px] text-secondary-container">check_circle</span>
+</div>
+<!-- Pin stem pointer -->
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#15803d]"></div>
+</div>
+</div>
+<!-- Station 2: NOC Africa Avenue (Bole) (ORANGE - Long Queue) -->
+<div class="station-pin absolute left-[305px] top-[410px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="High Demand" data-id="st-2" data-nafta="Available" data-name="NOC Africa Avenue (Bole)" data-queue="Queue: ~45 min (22 cars)" data-status="orange" data-time="12m">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#d97706] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">hourglass_top</span>
+<span class="font-label-sm text-label-sm leading-none">NOC Bole • 45m+</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#d97706]"></div>
+</div>
+</div>
+<!-- Station 3: OLA Energy Mexico Square (RED - Empty) -->
+<div class="station-pin absolute left-[95px] top-[260px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="Out of Stock" data-id="st-3" data-nafta="Empty" data-name="OLA Energy Mexico Square" data-queue="Station closed for petrol" data-status="red" data-time="18m">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#dc2626] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">block</span>
+<span class="font-label-sm text-label-sm leading-none">OLA Mexico • Empty</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#dc2626]"></div>
+</div>
+</div>
+<!-- Station 4: Yetebaberut (YBP) Megenagna (GREEN - Available) -->
+<div class="station-pin absolute left-[360px] top-[160px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="In Stock" data-id="st-4" data-nafta="In Stock" data-name="Yetebaberut (YBP) Megenagna" data-queue="Short Queue (~5m)" data-status="green" data-time="22m">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#15803d] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">local_gas_station</span>
+<span class="font-label-sm text-label-sm leading-none">YBP Megenagna</span>
+<span class="material-symbols-outlined text-[13px] text-secondary-container">check_circle</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#15803d]"></div>
+</div>
+</div>
+<!-- Station 5: TotalEnergies Gotera (GRAY - Stale / Unconfirmed >4h) -->
+<div class="station-pin absolute left-[160px] top-[430px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer opacity-70" data-benzine="Unconfirmed" data-id="st-5" data-nafta="Unconfirmed" data-name="TotalEnergies Gotera" data-queue="Unverified queue condition" data-status="gray" data-time="5h">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#64748b] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white/80">
+<span class="material-symbols-outlined text-[14px]">help_center</span>
+<span class="font-label-sm text-label-sm leading-none">Gotera • Stale (5h)</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#64748b]"></div>
+</div>
+</div>
+<!-- Station 6: NOC Piassa (ORANGE - Long Queue) -->
+<div class="station-pin absolute left-[110px] top-[75px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="Pump 1 &amp; 2 only" data-id="st-6" data-nafta="Low Stock" data-name="NOC Piassa De Gaulle" data-queue="Queue &gt;120 meters" data-status="orange" data-time="31m">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#d97706] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">alarm</span>
+<span class="font-label-sm text-label-sm leading-none">NOC Piassa • &gt;30m</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#d97706]"></div>
+</div>
+</div>
+<!-- Station 7: TotalEnergies Kazanchis (GREEN - Available Fresh) -->
+<div class="station-pin absolute left-[225px] top-[135px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="Fresh Shipment" data-id="st-7" data-nafta="In Stock" data-name="TotalEnergies Kazanchis" data-queue="Moderate (~10 min)" data-status="green" data-time="8m">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#15803d] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white ring-2 ring-secondary-container">
+<span class="material-symbols-outlined text-[14px]">local_shipping</span>
+<span class="font-label-sm text-label-sm leading-none">Kazanchis • Fresh</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#15803d]"></div>
+</div>
+</div>
+<!-- Station 8: OLA Energy Saris Ring Road (RED - Empty Benzine) -->
+<div class="station-pin absolute left-[280px] top-[500px] -translate-x-1/2 -translate-y-full z-20 cursor-pointer" data-benzine="Out of Stock" data-id="st-8" data-nafta="In Stock" data-name="OLA Energy Saris Ring Road" data-queue="No line (Diesel only)" data-status="red" data-time="1h">
+<div class="flex flex-col items-center">
+<div class="flex items-center gap-1 bg-[#dc2626] text-on-primary px-2 py-1 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.18)] active:scale-95 transition-transform border border-white">
+<span class="material-symbols-outlined text-[14px]">cancel</span>
+<span class="font-label-sm text-label-sm leading-none">Saris • No Benzine</span>
+</div>
+<div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[8px] border-t-[#dc2626]"></div>
+</div>
+</div>
+<!-- Floating Map Compass & Recenter Utility (Top-Right Map Space) -->
+<div class="absolute right-margin-mobile top-3 z-20 flex flex-col gap-2">
+<button class="min-w-[48px] min-h-[48px] bg-surface-container-lowest text-primary rounded-xl flex items-center justify-center shadow-md active:bg-surface-container-high transition-colors" onclick="recenterMap()" title="Recenter near me" type="button">
+<span class="material-symbols-outlined text-[24px] text-primary">my_location</span>
+</button>
+<button class="min-w-[48px] min-h-[48px] bg-surface-container-lowest text-primary rounded-xl flex items-center justify-center shadow-md active:bg-surface-container-high transition-colors" title="Map orientation" type="button">
+<span class="material-symbols-outlined text-[20px] text-error font-bold">north</span>
+</button>
+</div>
+<!-- Collapsible Floating Map Legend (Bottom-Left Corner) -->
+<div class="absolute left-margin-mobile bottom-4 z-20 max-w-[210px]">
+<div class="bg-surface-container-lowest/95 backdrop-blur-md rounded-xl p-space-sm shadow-[0_2px_12px_rgba(0,0,0,0.12)]" id="legend-box">
+<button class="w-full min-h-[36px] flex items-center justify-between text-left gap-1" id="legend-toggle" onclick="toggleLegend()" type="button">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-primary text-[18px]">info</span>
+<span class="font-label-md text-label-md text-primary uppercase">Status Guide</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px] transition-transform duration-200" id="legend-chevron">expand_less</span>
+</button>
+<!-- Collapsible Content -->
+<div class="flex flex-col gap-1.5 pt-2" id="legend-content">
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded bg-[#15803d] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-[10px]">check</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface">Available (Benzine)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded bg-[#d97706] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-[10px]">schedule</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface">Queue (&gt;30 mins)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded bg-[#dc2626] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-[10px]">close</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface">Empty / Dry</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded bg-[#64748b] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-white text-[10px]">question_mark</span>
+</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Stale (&gt;4h old)</span>
+</div>
+<p class="font-label-sm text-[10px] text-on-surface-variant/80 pt-1 leading-tight">Crowd-sourced updates</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Selected Station Quick-Card (Bottom Sheet preview above bottom navigation) -->
+<div class="px-margin-mobile -mt-3 mb-space-lg relative z-30">
+<div class="w-full bg-surface-container-lowest rounded-xl p-space-lg shadow-[0_4px_20px_rgba(0,0,0,0.1)] flex flex-col gap-space-md transition-all" id="selected-card">
+<!-- Top Row: Brand, Location, Distance & Verified Badge -->
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm text-primary truncate" id="card-station-name">TotalEnergies - Meskel Square</h2>
+<span class="px-1.5 py-0.5 rounded bg-surface-container-high text-primary font-label-sm text-label-sm shrink-0">0.8 km</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Kirkos Sub-City • Near Exhibition Center</span>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center shrink-0 text-primary">
+<span class="material-symbols-outlined text-[22px]">navigation</span>
+</div>
+</div>
+<!-- Station Live Availability Badge (Full Width Dual Coded) -->
+<div class="w-full min-h-[44px] bg-[#15803d] text-on-primary rounded-lg px-space-md py-space-xs flex items-center justify-between shadow-sm" id="card-status-badge">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[22px] text-white">check_circle</span>
+<div class="flex flex-col leading-tight">
+<span class="font-label-lg text-label-lg uppercase tracking-wide" id="card-status-title">BENZINE AVAILABLE</span>
+<span class="font-label-sm text-[11px] text-white/90" id="card-status-subtitle">Updated 4m ago by 14 drivers</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm bg-white/20 px-2 py-0.5 rounded text-white font-bold">96% Confirmed</span>
+</div>
+<!-- Real-Time Metrics Row: Queue Condition & Fuel Mix -->
+<div class="grid grid-cols-2 gap-space-xs py-1">
+<div class="flex flex-col p-space-sm bg-surface-container-low rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-on-tertiary-container">speed</span>
+            Wait Estimate
+          </span>
+<span class="font-label-md text-label-md text-on-surface mt-0.5" id="card-queue-val">Fast moving (3-4 cars)</span>
+</div>
+<div class="flex flex-col p-space-sm bg-surface-container-low rounded-lg">
+<span class="font-label-sm text-label-sm text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px] text-primary">oil_barrel</span>
+            Nafta (Diesel)
+          </span>
+<span class="font-label-md text-label-md text-on-surface mt-0.5" id="card-nafta-val">Long Queue (25m)</span>
+</div>
+</div>
+<!-- Action Touch Targets (Minimum 48px standard for outdoor thumb reach) -->
+<div class="grid grid-cols-2 gap-space-sm pt-1">
+<!-- 2-Tap Report Trigger Button -->
+<button class="min-h-[48px] px-space-md bg-surface-container-high hover:bg-surface-container-highest text-primary font-label-lg text-label-lg rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-all" onclick="openReportModal()" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary">edit_note</span>
+<span>Update Status</span>
+</button>
+<!-- Primary Navigation Launch Button -->
+<button class="min-h-[48px] px-space-md bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg rounded-lg flex items-center justify-center gap-2 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.1)]" type="button">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+<span>Directions</span>
+</button>
+</div>
+<!-- Community Verification Footnote -->
+<div class="flex items-center justify-between text-on-surface-variant font-label-sm text-label-sm pt-1">
+<span class="flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px] text-secondary">verified_user</span>
+          High Trust Station
+        </span>
+<button class="text-primary font-bold underline active:opacity-70" onclick="alert('Viewing 14 driver comments from Meskel Square')" type="button">View 14 Comments</button>
+</div>
+</div>
+</div>
+<!-- Quick Report Bottom Sheet Modal (Hidden by default, triggered by 'Update Status') -->
+<div class="fixed inset-0 z-50 bg-[#0F172A80] backdrop-blur-sm hidden items-end justify-center" id="report-modal">
+<div class="w-full max-w-lg bg-surface-container-lowest rounded-t-2xl p-space-lg flex flex-col gap-space-md shadow-2xl animate-in slide-in-from-bottom duration-200">
+<div class="flex items-center justify-between pb-1 border-b border-surface-container">
+<div>
+<h3 class="font-headline-sm text-headline-sm text-primary">Report Station Status</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="modal-station-title">TotalEnergies Meskel Square</p>
+</div>
+<button class="min-h-[48px] min-w-[48px] flex items-center justify-center text-on-surface-variant" onclick="closeReportModal()" type="button">
+<span class="material-symbols-outlined text-[24px]">close</span>
+</button>
+</div>
+<!-- Quick Status Selection (Single Tap Large Cards) -->
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-md text-label-md text-on-surface">Benzine Availability</span>
+<div class="grid grid-cols-3 gap-space-xs">
+<button class="min-h-[52px] rounded-lg bg-[#15803d] text-white flex flex-col items-center justify-center p-1 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">check_circle</span>
+<span class="font-label-sm text-label-sm">Has Fuel</span>
+</button>
+<button class="min-h-[52px] rounded-lg bg-[#d97706] text-white flex flex-col items-center justify-center p-1 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">hourglass_top</span>
+<span class="font-label-sm text-label-sm">&gt;30m Queue</span>
+</button>
+<button class="min-h-[52px] rounded-lg bg-[#dc2626] text-white flex flex-col items-center justify-center p-1 active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">block</span>
+<span class="font-label-sm text-label-sm">Empty</span>
+</button>
+</div>
+</div>
+<!-- Submit / Done Action -->
+<div class="pt-2">
+<button class="min-h-[48px] w-full bg-primary text-on-primary font-label-lg text-label-lg rounded-lg flex items-center justify-center gap-2 active:bg-primary-container" onclick="submitQuickReport()" type="button">
+<span class="material-symbols-outlined text-[20px]">send</span>
+<span>Submit Community Report</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Interactive Pin Selection Handling
+  document.querySelectorAll('.station-pin').forEach(pin => {
+    pin.addEventListener('click', () => {
+      const name = pin.getAttribute('data-name');
+      const status = pin.getAttribute('data-status');
+      const time = pin.getAttribute('data-time');
+      const queue = pin.getAttribute('data-queue');
+      const benzine = pin.getAttribute('data-benzine');
+      const nafta = pin.getAttribute('data-nafta');
+
+      // Update Card Elements
+      document.getElementById('card-station-name').innerText = name;
+      document.getElementById('modal-station-title').innerText = name;
+      document.getElementById('card-queue-val').innerText = queue;
+      document.getElementById('card-nafta-val').innerText = nafta;
+
+      const badge = document.getElementById('card-status-badge');
+      const badgeTitle = document.getElementById('card-status-title');
+      const badgeSubtitle = document.getElementById('card-status-subtitle');
+
+      // Color and dual code adjustment
+      if (status === 'green') {
+        badge.className = 'w-full min-h-[44px] bg-[#15803d] text-on-primary rounded-lg px-space-md py-space-xs flex items-center justify-between shadow-sm';
+        badgeTitle.innerText = 'BENZINE AVAILABLE';
+        badgeSubtitle.innerText = `Updated ${time} ago • Fresh report`;
+      } else if (status === 'orange') {
+        badge.className = 'w-full min-h-[44px] bg-[#d97706] text-on-primary rounded-lg px-space-md py-space-xs flex items-center justify-between shadow-sm';
+        badgeTitle.innerText = 'LONG QUEUE (>40 MIN)';
+        badgeSubtitle.innerText = `Updated ${time} ago by commuters`;
+      } else if (status === 'red') {
+        badge.className = 'w-full min-h-[44px] bg-[#dc2626] text-on-primary rounded-lg px-space-md py-space-xs flex items-center justify-between shadow-sm';
+        badgeTitle.innerText = 'NO BENZINE (EMPTY)';
+        badgeSubtitle.innerText = `Confirmed ${time} ago by drivers`;
+      } else {
+        badge.className = 'w-full min-h-[44px] bg-[#64748b] text-on-primary rounded-lg px-space-md py-space-xs flex items-center justify-between shadow-sm';
+        badgeTitle.innerText = 'STALE REPORT (>4H)';
+        badgeSubtitle.innerText = `Last updated ${time} ago • Verification needed`;
+      }
+
+      // Micro bounce effect on active preview card
+      const card = document.getElementById('selected-card');
+      card.classList.remove('scale-100');
+      card.classList.add('scale-[0.98]');
+      setTimeout(() => card.classList.remove('scale-[0.98]'), 150);
+    });
+  });
+
+  // Collapsible Map Legend
+  function toggleLegend() {
+    const content = document.getElementById('legend-content');
+    const chevron = document.getElementById('legend-chevron');
+    if (content.classList.contains('hidden')) {
+      content.classList.remove('hidden');
+      chevron.style.transform = 'rotate(0deg)';
+    } else {
+      content.classList.add('hidden');
+      chevron.style.transform = 'rotate(180deg)';
+    }
+  }
+
+  // Zone filter chip active styling toggle
+  document.querySelectorAll('.zone-filter').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.zone-filter').forEach(c => {
+        c.className = 'zone-filter min-h-[48px] px-space-lg rounded-full bg-surface-container-lowest text-on-surface font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all shadow-[0_1px_4px_rgba(0,0,0,0.05)]';
+      });
+      chip.className = 'zone-filter min-h-[48px] px-space-lg rounded-full bg-primary text-on-primary font-label-md text-label-md flex items-center justify-center shrink-0 active:scale-95 transition-all';
+    });
+  });
+
+  // Quick Report Modal logic
+  function openReportModal() {
+    const modal = document.getElementById('report-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeReportModal() {
+    const modal = document.getElementById('report-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  function submitQuickReport() {
+    closeReportModal();
+    alert('Amesegenalehu! Thank you for reporting. The live Addis community has been notified.');
+  }
+
+  function recenterMap() {
+    const card = document.getElementById('selected-card');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+</script></main><div class="fixed bottom-24 right-margin-mobile z-40 pb-safe"><button class="min-h-[48px] min-w-[48px] px-space-lg bg-primary text-on-primary rounded-full flex items-center justify-center gap-space-xs shadow-[0_1px_8px_rgba(0,0,0,0.04)] active:bg-primary-container transition-all hover:bg-primary-container" type="button"><span class="material-symbols-outlined text-[20px]">add_circle</span><span class="font-label-lg text-label-lg tracking-wide">+ Add Station</span></button></div><nav class="fixed bottom-0 w-full z-50 pb-safe bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]" data-active-classes="bg-primary-container text-on-primary-container font-bold"><div class="flex justify-around items-center h-20 px-space-lg max-w-md mx-auto"><a aria-current="page" class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] px-space-lg py-space-xs rounded-xl transition-all bg-primary-container text-on-primary-container font-bold" data-path="live-map" href="#"><span class="material-symbols-outlined text-[24px]">map</span><span class="font-label-md text-label-md mt-0.5">Map</span></a><a class="flex flex-col items-center justify-center min-w-[48px] min-h-[48px] px-space-lg py-space-xs rounded-xl text-on-surface-variant hover:text-on-surface transition-all" data-path="station-list" href="#"><span class="material-symbols-outlined text-[24px]">format_list_bulleted</span><span class="font-label-md text-label-md mt-0.5">List</span></a></div></nav></body></html>
