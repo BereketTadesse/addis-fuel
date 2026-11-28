@@ -1,143 +1,1077 @@
 [
   {
-    "id": "osm_412558901",
-    "name": "TotalEnergies - Meskel Square",
-    "amharicName": "ቶታል መስቀል አደባባይ",
-    "brand": "TotalEnergies",
-    "subCity": "Kirkos",
-    "landmark": "Near Exhibition Center",
-    "lat": 9.0108,
-    "lng": 38.7613
+    "id": "osm_10196649219",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 8.98179,
+    "lng": 38.757252
   },
   {
-    "id": "osm_412558902",
-    "name": "NOC - Bole Africa Ave",
-    "amharicName": "ኖክ ቦሌ አፍሪካ ጎዳና",
-    "brand": "NOC",
-    "subCity": "Bole",
-    "landmark": "Near Brass Hospital",
-    "lat": 8.9972,
-    "lng": 38.7868
-  },
-  {
-    "id": "osm_412558903",
-    "name": "TotalEnergies - Bole Medhanialem",
-    "amharicName": "ቶታል ቦሌ መድኃኔዓለም",
-    "brand": "TotalEnergies",
-    "subCity": "Bole",
-    "landmark": "Near Medhanialem Church",
-    "lat": 8.9994,
-    "lng": 38.7905
-  },
-  {
-    "id": "osm_412558904",
-    "name": "OLA Energy - Mexico Square",
-    "amharicName": "ኦላ ሜክሲኮ አደባባይ",
-    "brand": "OLA Energy",
-    "subCity": "Lideta",
-    "landmark": "Mexico Roundabout",
-    "lat": 9.0102,
-    "lng": 38.7453
-  },
-  {
-    "id": "osm_412558905",
-    "name": "Yetebaberut (YBP) - Megenagna",
-    "amharicName": "የተባበሩት መገናኛ",
-    "brand": "Yetebaberut (YBP)",
-    "subCity": "Yeka",
-    "landmark": "Megenagna Interchange",
-    "lat": 9.0205,
-    "lng": 38.8012
-  },
-  {
-    "id": "osm_412558906",
-    "name": "TotalEnergies - Kazanchis",
-    "amharicName": "ቶታል ካዛንቺስ",
-    "brand": "TotalEnergies",
-    "subCity": "Kirkos",
-    "landmark": "ECA / Menelik II Ave",
-    "lat": 9.0181,
-    "lng": 38.7689
-  },
-  {
-    "id": "osm_412558907",
-    "name": "NOC - Piassa De Gaulle",
-    "amharicName": "ኖክ ፒያሳ ዴጎል",
-    "brand": "NOC",
-    "subCity": "Arada",
-    "landmark": "Churchill Ave",
-    "lat": 9.0338,
-    "lng": 38.7518
-  },
-  {
-    "id": "osm_412558908",
-    "name": "TotalEnergies - Gotera",
-    "amharicName": "ቶታል ጎተራ",
-    "brand": "TotalEnergies",
-    "subCity": "Kirkos",
-    "landmark": "Gotera Interchange",
-    "lat": 8.9912,
-    "lng": 38.7586
-  },
-  {
-    "id": "osm_412558909",
-    "name": "OLA Energy - Saris",
-    "amharicName": "ኦላ ሳሪስ",
-    "brand": "OLA Energy",
-    "subCity": "Nifas Silk",
-    "landmark": "Saris Ring Road",
-    "lat": 8.9675,
-    "lng": 38.7651
-  },
-  {
-    "id": "osm_412558910",
-    "name": "Gomeju Oil - CMC",
-    "amharicName": "ጎመጁ ሲኤምሲ",
-    "brand": "Gomeju",
-    "subCity": "Yeka",
-    "landmark": "CMC Michael",
-    "lat": 9.0238,
-    "lng": 38.8421
-  },
-  {
-    "id": "osm_412558911",
-    "name": "NOC - Sarbet",
-    "amharicName": "ኖክ ሳርቤት",
-    "brand": "NOC",
-    "subCity": "Nifas Silk",
-    "landmark": "Old Airport / Pushkin",
-    "lat": 8.9997,
-    "lng": 38.7369
-  },
-  {
-    "id": "osm_412558912",
-    "name": "Taf Oil - Merkato",
-    "amharicName": "ታፍ መርካቶ",
+    "id": "osm_11011157205",
+    "name": "Taf gas station",
     "brand": "Taf",
-    "subCity": "Addis Ketema",
-    "landmark": "Autobus Tera",
-    "lat": 9.0308,
-    "lng": 38.7346
+    "lat": 8.869395,
+    "lng": 38.805696,
+    "amharicName": "ታፍ ነዳጅ ማደያ"
   },
   {
-    "id": "osm_412558913",
-    "name": "TotalEnergies - Ayat",
-    "amharicName": "ቶታል አያት",
+    "id": "osm_1110691825",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.008919,
+    "lng": 38.719684
+  },
+  {
+    "id": "osm_1435174674",
+    "name": "Total Giorgis Area",
     "brand": "TotalEnergies",
-    "subCity": "Lemi Kura",
-    "landmark": "Ayat Roundabout",
-    "lat": 9.0189,
-    "lng": 38.8712
+    "lat": 9.038129,
+    "lng": 38.75217
   },
   {
-    "id": "osm_412558914",
-    "name": "Yetebaberut (YBP) - Summit",
-    "amharicName": "የተባበሩት ሰሚት",
+    "id": "osm_1435184421",
+    "name": "Oilibya - Sedestegna",
+    "brand": "OLA Energy",
+    "lat": 9.016383,
+    "lng": 38.769584,
+    "amharicName": "ኦሊብያ ስድስተኛ"
+  },
+  {
+    "id": "osm_1435199884",
+    "name": "Oilibya - Lamberet",
+    "brand": "OLA Energy",
+    "lat": 9.023839,
+    "lng": 38.817769
+  },
+  {
+    "id": "osm_1435227164",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.952384,
+    "lng": 38.670073
+  },
+  {
+    "id": "osm_1435238894",
+    "name": "KOBIL",
+    "brand": "Kobil",
+    "lat": 8.874774,
+    "lng": 38.788002,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_1435242263",
+    "name": "Kality Total -  Gas station",
+    "brand": "TotalEnergies",
+    "lat": 8.89492,
+    "lng": 38.773133,
+    "amharicName": "ቶታል ቃሊቲ"
+  },
+  {
+    "id": "osm_1435243812",
+    "name": "Oilibya - Kality-Gebriel",
+    "brand": "OLA Energy",
+    "lat": 8.910329,
+    "lng": 38.76394,
+    "amharicName": "ኦሊብያ - ካሊቲ ገብርኤል"
+  },
+  {
+    "id": "osm_1435244730",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.940559,
+    "lng": 38.770909
+  },
+  {
+    "id": "osm_1592429772",
+    "name": "Taf station",
+    "brand": "Taf",
+    "lat": 9.031092,
+    "lng": 38.662259
+  },
+  {
+    "id": "osm_1691647798",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.994889,
+    "lng": 38.718274,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_2304964334",
+    "name": "Kobil",
+    "brand": "Kobil",
+    "lat": 8.983449,
+    "lng": 38.756858,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_4258298333",
+    "name": "Yetebaberut Gas Station",
     "brand": "Yetebaberut (YBP)",
-    "subCity": "Bole",
-    "landmark": "Summit Condominiums",
-    "lat": 9.0044,
-    "lng": 38.8364
+    "lat": 9.012031,
+    "lng": 38.727042
+  },
+  {
+    "id": "osm_4290463392",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.990491,
+    "lng": 38.793863
+  },
+  {
+    "id": "osm_4317340289",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.010786,
+    "lng": 38.803862,
+    "landmark": "Ring Road"
+  },
+  {
+    "id": "osm_4391597489",
+    "name": "Baro Oil Ethiopia",
+    "brand": "Other",
+    "lat": 8.964161,
+    "lng": 38.732144,
+    "amharicName": "ባሮ ኦይል ኢትዮጵያ",
+    "landmark": "ጀርመን አደባባይ"
+  },
+  {
+    "id": "osm_445313462",
+    "name": "NOC Fuel Station",
+    "brand": "NOC",
+    "lat": 9.000704,
+    "lng": 38.803401,
+    "amharicName": "ኖክ ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_4565246181",
+    "name": "Total Service Station",
+    "brand": "TotalEnergies",
+    "lat": 9.024694,
+    "lng": 38.877175,
+    "amharicName": "ቶታል፡ ነዳጅ፡ ማደያ"
+  },
+  {
+    "id": "osm_4665755696",
+    "name": "Nile Petroleum Head office",
+    "brand": "Other",
+    "lat": 9.021071,
+    "lng": 38.842735
+  },
+  {
+    "id": "osm_4681740401",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.96694,
+    "lng": 38.748865
+  },
+  {
+    "id": "osm_4989499937",
+    "name": "Nile Petroleum",
+    "brand": "Other",
+    "lat": 9.021066,
+    "lng": 38.842567
+  },
+  {
+    "id": "osm_5006743724",
+    "name": "Mobil",
+    "brand": "Other",
+    "lat": 8.99296,
+    "lng": 38.807628
+  },
+  {
+    "id": "osm_5060323122",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.065647,
+    "lng": 38.693675
+  },
+  {
+    "id": "osm_5060323123",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.064533,
+    "lng": 38.691804
+  },
+  {
+    "id": "osm_5271762527",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.043716,
+    "lng": 38.746039
+  },
+  {
+    "id": "osm_533590876",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.011364,
+    "lng": 38.75105,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_5725328022",
+    "name": "Yeshi Total Gas Station",
+    "brand": "TotalEnergies",
+    "lat": 8.862874,
+    "lng": 38.800297,
+    "amharicName": "የሺ ቶታል ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_5743514623",
+    "name": "Kobil Gas Station",
+    "brand": "Kobil",
+    "lat": 9.024022,
+    "lng": 38.751762,
+    "amharicName": "ኮቢል ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_5743563221",
+    "name": "NOC Gas Station",
+    "brand": "NOC",
+    "lat": 9.04731,
+    "lng": 38.735096,
+    "amharicName": "ኖክ ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_5743563421",
+    "name": "Total Gas Station",
+    "brand": "TotalEnergies",
+    "lat": 9.038315,
+    "lng": 38.747922,
+    "amharicName": "ቶታል ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_5806362353",
+    "name": "Nile Petroleum",
+    "brand": "Other",
+    "lat": 9.098132,
+    "lng": 38.714068
+  },
+  {
+    "id": "osm_5823392955",
+    "name": "Gomeju Oil Ethiopia",
+    "brand": "Gomeju",
+    "lat": 8.871891,
+    "lng": 38.819742,
+    "amharicName": "ጎመጁ ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_635010970",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.038971,
+    "lng": 38.747656,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_6440431801",
+    "name": "ODAA",
+    "brand": "Other",
+    "lat": 8.854531,
+    "lng": 38.78357
+  },
+  {
+    "id": "osm_6474433091",
+    "name": "Oil Libya",
+    "brand": "OLA Energy",
+    "lat": 9.000334,
+    "lng": 38.83862
+  },
+  {
+    "id": "osm_6700612736",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.029371,
+    "lng": 38.734301
+  },
+  {
+    "id": "osm_6716128885",
+    "name": "ODAA station",
+    "brand": "ODAA",
+    "lat": 8.845563,
+    "lng": 38.815987
+  },
+  {
+    "id": "osm_6814279383",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.057714,
+    "lng": 38.714201
+  },
+  {
+    "id": "osm_6814283291",
+    "name": "YBP",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 9.069071,
+    "lng": 38.664459
+  },
+  {
+    "id": "osm_6814283298",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.076501,
+    "lng": 38.674353
+  },
+  {
+    "id": "osm_6820599385",
+    "name": "Gomeju Oil Ethiopia Head Office",
+    "brand": "Gomeju",
+    "lat": 8.999092,
+    "lng": 38.789922,
+    "amharicName": "ጎመጁ ኦይል ኢትዮጵያ ዋና መስሪያ ቤት",
+    "landmark": "ጂቡቲ መንገድ"
+  },
+  {
+    "id": "osm_6906345285",
+    "name": "NOC (Summit 72)",
+    "brand": "NOC",
+    "lat": 9.007326,
+    "lng": 38.868274,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_722475106",
+    "name": "Total (NMC)",
+    "brand": "TotalEnergies",
+    "lat": 9.005008,
+    "lng": 38.744848,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_727730249",
+    "name": "Kobil ኮቢል",
+    "brand": "Kobil",
+    "lat": 8.983343,
+    "lng": 38.759073,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_7840028492",
+    "name": "Ghion Gass Head Office",
+    "brand": "Other",
+    "lat": 8.983753,
+    "lng": 38.762513,
+    "amharicName": "ጊዮን ጋዝ ዋና መስሪያ ቤት"
+  },
+  {
+    "id": "osm_800974370",
+    "name": "የተባበሩት ብሄራዊ ፔትሮሊየም - መካኒሳ YBP - Mekanisa",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 8.960524,
+    "lng": 38.732672,
+    "amharicName": "የተባበሩት ብሄራዊ ፔትሮሊየም - መካኒሳ"
+  },
+  {
+    "id": "osm_8386145217",
+    "name": "Total Gas Station",
+    "brand": "TotalEnergies",
+    "lat": 9.025787,
+    "lng": 38.721695,
+    "amharicName": "ቶታል መደያ"
+  },
+  {
+    "id": "osm_838787331",
+    "name": "Was",
+    "brand": "Other",
+    "lat": 8.938329,
+    "lng": 38.668755,
+    "amharicName": "ዋስ"
+  },
+  {
+    "id": "osm_838787387",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.956087,
+    "lng": 38.67133,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_838787516",
+    "name": "Kobil",
+    "brand": "Kobil",
+    "lat": 8.93538,
+    "lng": 38.665157,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_846950807",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.89537,
+    "lng": 38.77287,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_846950835",
+    "name": "Ola",
+    "brand": "OLA Energy",
+    "lat": 8.958675,
+    "lng": 38.763714,
+    "amharicName": "ኦሊብያ"
+  },
+  {
+    "id": "osm_8493718317",
+    "name": "NOC oil",
+    "brand": "NOC",
+    "lat": 8.996216,
+    "lng": 38.733657,
+    "amharicName": "ኖክ ጋዝ"
+  },
+  {
+    "id": "osm_849596898",
+    "name": "Total kality",
+    "brand": "TotalEnergies",
+    "lat": 8.890982,
+    "lng": 38.775475,
+    "amharicName": "ቃሊቲ ቶታል"
+  },
+  {
+    "id": "osm_849596905",
+    "name": "Addis gomma Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.949259,
+    "lng": 38.764507,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_849596943",
+    "name": "NOC(የተባበሩት )",
+    "brand": "NOC",
+    "lat": 8.922264,
+    "lng": 38.764526,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_849597010",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.894406,
+    "lng": 38.773106,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_8561813618",
+    "name": "Nile petroleum",
+    "brand": "Other",
+    "lat": 9.006619,
+    "lng": 38.866824
+  },
+  {
+    "id": "osm_8595474580",
+    "name": "TAF",
+    "brand": "Taf",
+    "lat": 8.887268,
+    "lng": 38.814172
+  },
+  {
+    "id": "osm_8595512703",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.873979,
+    "lng": 38.819346
+  },
+  {
+    "id": "osm_8930274417",
+    "name": "Wessen Road NOC Gas station",
+    "brand": "NOC",
+    "lat": 9.028424,
+    "lng": 38.833973,
+    "amharicName": "ወሰን መንገድ ኖክ"
+  },
+  {
+    "id": "osm_9952139618",
+    "name": "Sidama Awash NOC",
+    "brand": "NOC",
+    "lat": 8.841128,
+    "lng": 38.824318,
+    "amharicName": "ሲዳማ አዋሽ ኖክ"
+  },
+  {
+    "id": "osm_w1049909360",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 8.897643,
+    "lng": 38.813889
+  },
+  {
+    "id": "osm_w1102870700",
+    "name": "Yetebaberut Gas station",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 9.020394,
+    "lng": 38.853285
+  },
+  {
+    "id": "osm_w1291121767",
+    "name": "NOC oil",
+    "brand": "NOC",
+    "lat": 8.996185,
+    "lng": 38.733739,
+    "amharicName": "ኖክ ጋዝ"
+  },
+  {
+    "id": "osm_w157885648",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.011777,
+    "lng": 38.750353,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w157928309",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.010303,
+    "lng": 38.767145,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w158026554",
+    "name": "Total (Bulgaria)",
+    "brand": "TotalEnergies",
+    "lat": 8.998984,
+    "lng": 38.747129,
+    "amharicName": "ቶታል (ቡልጋሪያ)",
+    "subCity": "Kirkos"
+  },
+  {
+    "id": "osm_w158326876",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.027098,
+    "lng": 38.741506,
+    "amharicName": "ኦይሊቢያ"
+  },
+  {
+    "id": "osm_w159043641",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 8.990496,
+    "lng": 38.793881
+  },
+  {
+    "id": "osm_w159162713",
+    "name": "NOC (Bulgaria)",
+    "brand": "NOC",
+    "lat": 8.992644,
+    "lng": 38.747758,
+    "amharicName": "ኖክ (ቡልጋሪያ)"
+  },
+  {
+    "id": "osm_w162143357",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.014435,
+    "lng": 38.756671
+  },
+  {
+    "id": "osm_w163206692",
+    "name": "Ola (Gotera)",
+    "brand": "OLA Energy",
+    "lat": 8.976202,
+    "lng": 38.759621,
+    "amharicName": "ኦሊቢያ (ጎተራ)"
+  },
+  {
+    "id": "osm_w199653505",
+    "name": "Yetebaberut",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 9.020349,
+    "lng": 38.853334,
+    "amharicName": "የተባበሩት"
+  },
+  {
+    "id": "osm_w200445072",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.067838,
+    "lng": 38.735194,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w200445073",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.065722,
+    "lng": 38.732789,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w200449762",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 9.059845,
+    "lng": 38.736563
+  },
+  {
+    "id": "osm_w200567829",
+    "name": "Noc",
+    "brand": "NOC",
+    "lat": 9.069623,
+    "lng": 38.891957,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w200567830",
+    "name": "Noc",
+    "brand": "NOC",
+    "lat": 9.022044,
+    "lng": 38.835879,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w200591486",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.017684,
+    "lng": 38.754525
+  },
+  {
+    "id": "osm_w200591545",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 9.017715,
+    "lng": 38.794152
+  },
+  {
+    "id": "osm_w200605632",
+    "name": "Kobil",
+    "brand": "Kobil",
+    "lat": 9.024145,
+    "lng": 38.746313,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_w200605633",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.03545,
+    "lng": 38.739657,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w200620501",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 9.03682,
+    "lng": 38.718443
+  },
+  {
+    "id": "osm_w201752269",
+    "name": "Total (Adey Ababa)",
+    "brand": "TotalEnergies",
+    "lat": 8.9595,
+    "lng": 38.76415,
+    "amharicName": "ቶታል (አደይ አበባ)"
+  },
+  {
+    "id": "osm_w202382410",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.048789,
+    "lng": 38.725683,
+    "amharicName": "ኦይሊቢያ"
+  },
+  {
+    "id": "osm_w202426502",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.011078,
+    "lng": 38.758991,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w202426503",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.011582,
+    "lng": 38.755714,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w202806012",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.912579,
+    "lng": 38.763105,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w202806022",
+    "name": "Yetebaberut (YBP) station",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 8.914568,
+    "lng": 38.762698
+  },
+  {
+    "id": "osm_w203602577",
+    "name": "Oilibya Ethiopia (Orbis)",
+    "brand": "OLA Energy",
+    "lat": 9.002438,
+    "lng": 38.746108,
+    "amharicName": "ኦይልሊቢያ ኢትዮጵያ (ኦርቢስ)"
+  },
+  {
+    "id": "osm_w203602580",
+    "name": "Total (Kera)",
+    "brand": "OLA Energy",
+    "lat": 8.988019,
+    "lng": 38.748723,
+    "amharicName": "ቶታል (ቄራ)"
+  },
+  {
+    "id": "osm_w204131067",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.03485,
+    "lng": 38.746839,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w204136987",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.030341,
+    "lng": 38.733013
+  },
+  {
+    "id": "osm_w204136988",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.026901,
+    "lng": 38.732946
+  },
+  {
+    "id": "osm_w207342672",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.017925,
+    "lng": 38.796824
+  },
+  {
+    "id": "osm_w207342673",
+    "name": "Oilibya - Gurd Shola",
+    "brand": "OLA Energy",
+    "lat": 9.021069,
+    "lng": 38.811996,
+    "amharicName": "ኦሊብያ ጉርድሾላ"
+  },
+  {
+    "id": "osm_w207720626",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.026883,
+    "lng": 38.756485
+  },
+  {
+    "id": "osm_w42974921",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.048089,
+    "lng": 38.727217,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w496136866",
+    "name": "Noc",
+    "brand": "NOC",
+    "lat": 9.033834,
+    "lng": 38.713895,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w496198590",
+    "name": "Calub station",
+    "brand": "Calub",
+    "lat": 8.960129,
+    "lng": 38.710001
+  },
+  {
+    "id": "osm_w49870462",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.035942,
+    "lng": 38.723121
+  },
+  {
+    "id": "osm_w49991028",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.03437,
+    "lng": 38.743387,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w49991040",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.031199,
+    "lng": 38.7412,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w50071453",
+    "name": "Kobil",
+    "brand": "Kobil",
+    "lat": 9.037039,
+    "lng": 38.757602,
+    "amharicName": "ኮቢል"
+  },
+  {
+    "id": "osm_w50833498",
+    "name": "Oilibya - Hilton Area",
+    "brand": "OLA Energy",
+    "lat": 9.016568,
+    "lng": 38.766324,
+    "amharicName": "ኦሊብያ ሂልተን አካባቢ"
+  },
+  {
+    "id": "osm_w50833560",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.014379,
+    "lng": 38.746956,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w50833562",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 9.01073,
+    "lng": 38.745401,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w50833565",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.007758,
+    "lng": 38.743215,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w50833568",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.0119,
+    "lng": 38.762524,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w51001236",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.021752,
+    "lng": 38.747915,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w51078420",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 9.006058,
+    "lng": 38.767422,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w51078432",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.998328,
+    "lng": 38.759082
+  },
+  {
+    "id": "osm_w51078433",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.995983,
+    "lng": 38.759369,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w51078497",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.99914,
+    "lng": 38.771164,
+    "amharicName": "ኦሊቢያ"
+  },
+  {
+    "id": "osm_w51078498",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.998592,
+    "lng": 38.770892,
+    "amharicName": "ቶታል"
+  },
+  {
+    "id": "osm_w542769136",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 8.988707,
+    "lng": 38.79067
+  },
+  {
+    "id": "osm_w569926251",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.977156,
+    "lng": 38.75995
+  },
+  {
+    "id": "osm_w60547507",
+    "name": "NOC Bole",
+    "brand": "NOC",
+    "lat": 8.988679,
+    "lng": 38.790745,
+    "amharicName": "ኖክ"
+  },
+  {
+    "id": "osm_w714458505",
+    "name": "Delta",
+    "brand": "Other",
+    "lat": 8.851413,
+    "lng": 38.807036
+  },
+  {
+    "id": "osm_w714458507",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.842598,
+    "lng": 38.821137
+  },
+  {
+    "id": "osm_w714458508",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.840742,
+    "lng": 38.8247
+  },
+  {
+    "id": "osm_w714492887",
+    "name": "NOC",
+    "brand": "NOC",
+    "lat": 8.951665,
+    "lng": 38.689941
+  },
+  {
+    "id": "osm_w714492898",
+    "name": "የተባበሩት",
+    "brand": "Other",
+    "lat": 8.962552,
+    "lng": 38.716996
+  },
+  {
+    "id": "osm_w714492905",
+    "name": "Zemen Oil Ethiopia",
+    "brand": "Other",
+    "lat": 8.948784,
+    "lng": 38.730288
+  },
+  {
+    "id": "osm_w714492912",
+    "name": "OLA Energy station",
+    "brand": "OLA Energy",
+    "lat": 8.941425,
+    "lng": 38.734843
+  },
+  {
+    "id": "osm_w714492918",
+    "name": "Total",
+    "brand": "TotalEnergies",
+    "lat": 8.931808,
+    "lng": 38.733585
+  },
+  {
+    "id": "osm_w714492920",
+    "name": "Oilibya",
+    "brand": "OLA Energy",
+    "lat": 8.897005,
+    "lng": 38.750952
+  },
+  {
+    "id": "osm_w714757568",
+    "name": "TotalEnergies",
+    "brand": "TotalEnergies",
+    "lat": 9.033617,
+    "lng": 38.76133
+  },
+  {
+    "id": "osm_w714791483",
+    "name": "OLA Energy station",
+    "brand": "OLA Energy",
+    "lat": 8.973773,
+    "lng": 38.760289
+  },
+  {
+    "id": "osm_w714791491",
+    "name": "OLA Energy",
+    "brand": "OLA Energy",
+    "lat": 9.011178,
+    "lng": 38.735104,
+    "landmark": "Chad Street"
+  },
+  {
+    "id": "osm_w715708539",
+    "name": "Total Gas station",
+    "brand": "TotalEnergies",
+    "lat": 8.884678,
+    "lng": 38.776054,
+    "amharicName": "ቶታል ነዳጅ ማደያ"
+  },
+  {
+    "id": "osm_w715736984",
+    "name": "JR Petroleum",
+    "brand": "jR",
+    "lat": 8.871352,
+    "lng": 38.767955
+  },
+  {
+    "id": "osm_w715736985",
+    "name": "TAF Gas Station",
+    "brand": "Taf",
+    "lat": 8.871755,
+    "lng": 38.767559
+  },
+  {
+    "id": "osm_w717264809",
+    "name": "TotalEnergies station",
+    "brand": "TotalEnergies",
+    "lat": 9.004174,
+    "lng": 38.688902
+  },
+  {
+    "id": "osm_w717264813",
+    "name": "NOC station",
+    "brand": "NOC",
+    "lat": 9.013827,
+    "lng": 38.716642
+  },
+  {
+    "id": "osm_w717935945",
+    "name": "Kobil station",
+    "brand": "Kobil",
+    "lat": 9.061984,
+    "lng": 38.735533
+  },
+  {
+    "id": "osm_w727123646",
+    "name": "TotalEnergies station",
+    "brand": "TotalEnergies",
+    "lat": 9.076578,
+    "lng": 38.674162
+  },
+  {
+    "id": "osm_w727123647",
+    "name": "Yetebaberut (YBP) station",
+    "brand": "Yetebaberut (YBP)",
+    "lat": 9.069046,
+    "lng": 38.664635
+  },
+  {
+    "id": "osm_w905513339",
+    "name": "Fuel station",
+    "brand": "Other",
+    "lat": 8.854533,
+    "lng": 38.783473
   }
 ]
-

@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { useFuel } from "@/components/FuelProvider";
-import { ADDIS_CENTER, formatDistanceKm, haversineMeters } from "@/lib/geo";
+import { formatDistanceKm, haversineMeters, NEARBY_RADIUS_M } from "@/lib/geo";
+import Link from "next/link";
 import { stationStatus } from "@/lib/status";
 import { FuelStatusBadge, StatusIcon } from "@/components/station/FuelStatusBadge";
 import { StationDetailSheet } from "@/components/station/StationDetailSheet";
@@ -17,8 +18,10 @@ export default function StationListPage() {
     null
   );
   const [votedIds, setVotedIds] = useState<Record<string, boolean>>({});
+  const [voteError, setVoteError] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
-  const loc = userLocation ?? ADDIS_CENTER;
+  const loc = userLocation;
 
   const sortedStations = useMemo(() => {
     const withMeta = stations.map((station) => {
@@ -28,11 +31,13 @@ export default function StationListPage() {
     });
 
     withMeta.sort((a, b) => a.distance - b.distance);
+    // Spec: nearby = within 5 km, unless the user asks to see the whole city.
+    const nearby = showAll ? withMeta : withMeta.filter((item) => item.distance <= NEARBY_RADIUS_M);
     if (hasFuelOnly) {
-      return withMeta.filter((item) => item.computed.status === "available");
+      return nearby.filter((item) => item.computed.status === "available");
     }
-    return withMeta;
-  }, [stations, liveDoc, fuel, loc.lat, loc.lng, hasFuelOnly]);
+    return nearby;
+  }, [stations, liveDoc, fuel, loc.lat, loc.lng, hasFuelOnly, showAll]);
 
   const handleQuickConfirm = async (
     e: React.MouseEvent,
@@ -41,8 +46,15 @@ export default function StationListPage() {
   ) => {
     e.stopPropagation();
     if (votedIds[station.id]) return;
+    setVoteError(null);
     setVotedIds((prev) => ({ ...prev, [station.id]: true }));
-    await reportStatus(station.id, fuel, status).catch(() => {});
+    try {
+      await reportStatus(station.id, fuel, status);
+    } catch (err) {
+      // Undo the optimistic +1 and tell the user why.
+      setVotedIds((prev) => ({ ...prev, [station.id]: false }));
+      setVoteError(err instanceof Error ? err.message : "Could not send your confirmation.");
+    }
   };
 
   return (
@@ -62,10 +74,26 @@ export default function StationListPage() {
           <span>✓</span>
           <span>Has fuel only</span>
         </button>
-        <span className="text-[13px] font-bold text-[#44474F] tabular-nums">
-          {sortedStations.length} nearby {sortedStations.length === 1 ? "station" : "stations"}
-        </span>
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="text-[13px] font-bold text-[#44474F] tabular-nums underline-offset-2 hover:underline"
+        >
+          {sortedStations.length} {showAll ? "in Addis" : "within 5 km"} · {showAll ? "Nearby only" : "Show all"}
+        </button>
       </div>
+
+      {voteError && (
+        <div
+          role="alert"
+          className="p-2.5 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold flex justify-between gap-2"
+        >
+          <span>{voteError}</span>
+          <button type="button" onClick={() => setVoteError(null)} aria-label="Dismiss" className="font-bold">
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Station Cards */}
       <div className="flex flex-col gap-3">
@@ -150,14 +178,22 @@ export default function StationListPage() {
 
         {sortedStations.length === 0 && (
           <div className="bg-white border border-[#CBD5E1] rounded-xl p-8 text-center flex flex-col items-center gap-2">
-            <p className="text-[15px] font-bold text-[#131B2E]">No stations match your filter.</p>
+            <p className="text-[15px] font-bold text-[#131B2E]">
+              {hasFuelOnly ? "No stations with fuel reported here." : "No known stations within 5 km."}
+            </p>
             <button
               type="button"
-              onClick={() => setHasFuelOnly(false)}
+              onClick={() => {
+                setHasFuelOnly(false);
+                setShowAll(true);
+              }}
               className="min-h-[44px] px-4 rounded-lg bg-[#00173B] text-white text-[13px] font-bold"
             >
               Show All Stations
             </button>
+            <Link href="/add" className="text-[13px] font-bold text-[#00173B] underline">
+              Add a missing station
+            </Link>
           </div>
         )}
       </div>

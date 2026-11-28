@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import type L from "leaflet";
 import type { FuelType, LiveCityDoc, PendingStation, Station } from "@/lib/types";
 import { formatRelativeAge, stationStatus, STATUS_META } from "@/lib/status";
+import { escapeHtml } from "@/lib/html";
 
 interface LeafletMapProps {
   stations: Station[];
@@ -107,7 +108,7 @@ export function LeafletMap({
       const computed = stationStatus(reports);
       const meta = STATUS_META[computed.status];
       const isSelected = st.id === selectedStationId;
-      const shortName = st.name.split(" - ")[0].slice(0, 14);
+      const shortName = escapeHtml(st.name.split(" - ")[0].slice(0, 14));
       const ageLabel = computed.newestReportAt ? formatRelativeAge(computed.newestReportAt) : "4h+";
       const opacity = computed.faded ? "0.75" : "1";
       const ring = isSelected ? "box-shadow:0 0 0 3px #00173B, 0 4px 12px rgba(0,0,0,0.25);" : "box-shadow:0 2px 6px rgba(0,0,0,0.22);";
@@ -133,13 +134,12 @@ export function LeafletMap({
       marker.addTo(layer);
     }
 
-    // Pending stations (waiting for 3 confirmations)
+    // Pending stations (waiting for 3 confirmations; live ones are already in `stations`)
     for (const p of pendingStations) {
-      if (p.confirmedBy.length >= 3) continue;
       const iconHtml = `
         <div style="display:flex;flex-direction:column;align-items:center;cursor:pointer;">
           <div style="background:#FFFFFF;color:#D97706;border:2px dashed #D97706;border-radius:9999px;padding:3px 8px;font-family:Inter,sans-serif;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.2);">
-            ⏳ ${p.name.slice(0, 14)} (${p.confirmedBy.length}/3)
+            ⏳ ${escapeHtml(p.name.slice(0, 14))} (${p.confirmedBy.length}/3)
           </div>
         </div>
       `;

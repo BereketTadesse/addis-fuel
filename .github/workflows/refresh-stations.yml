@@ -1,0 +1,38 @@
+name: Refresh Fuel Stations Weekly
+
+on:
+  schedule:
+    # Runs every Sunday at 03:00 UTC (06:00 EAT) — once every 7 days
+    - cron: "0 3 * * 0"
+  workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-stations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Fetch latest Addis Ababa stations from OpenStreetMap
+        run: node scripts/fetch-stations.mjs
+
+      - name: Commit and push if stations.json changed
+        run: |
+          if git diff --quiet public/stations.json; then
+            echo "No changes to public/stations.json"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/stations.json
+          git commit -m "chore: weekly refresh of Addis Ababa stations from OSM"
+          git push
+

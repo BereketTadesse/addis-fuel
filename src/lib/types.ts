@@ -38,6 +38,10 @@ export interface PendingStation {
   lng: number;
   addedBy: string;
   confirmedBy: string[];
+  /** Users who reported this pending station as wrong or nonexistent. */
+  flaggedBy: string[];
+  /** Set by an admin; makes the station live without waiting for 3 confirmations. */
+  approved: boolean;
   createdAt: string;
 }
 

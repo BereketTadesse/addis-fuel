@@ -14,12 +14,13 @@ const BRANDS = [
   "Gomeju",
   "Taf",
   "Shell",
+  "Kobil",
   "Other",
 ];
 
 export default function AddStationPage() {
   const router = useRouter();
-  const { stations, pendingStations, userLocation, addStation } = useFuel();
+  const { stations, pendingStations, userLocation, addStation, fuel } = useFuel();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [coords, setCoords] = useState<{ lat: number; lng: number }>(
     userLocation ?? ADDIS_CENTER
@@ -29,6 +30,7 @@ export default function AddStationPage() {
   const [initialStatus, setInitialStatus] = useState<"available" | "queue">("available");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [statusWarning, setStatusWarning] = useState<string | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -89,13 +91,15 @@ export default function AddStationPage() {
 
     setSubmitting(true);
     try {
-      await addStation({
+      const result = await addStation({
         name: name.trim(),
         brand,
         lat: coords.lat,
         lng: coords.lng,
         initialStatus,
+        fuel,
       });
+      setStatusWarning(result.reportError);
       setStep(3);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not submit station.");
@@ -221,7 +225,9 @@ export default function AddStationPage() {
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-bold">Current Status at Site</span>
+            <span className="text-[13px] font-bold">
+              Current {fuel === "benzine" ? "Benzine" : "Nafta"} Status at Site
+            </span>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -283,6 +289,12 @@ export default function AddStationPage() {
               <strong>{name}</strong> has been queued for community verification.
             </p>
           </div>
+
+          {statusWarning && (
+            <div className="w-full p-3 rounded-lg bg-[#FFDCC3] text-[#2F1500] text-[12px] font-semibold text-left">
+              The station was saved, but its fuel status was not: {statusWarning}
+            </div>
+          )}
 
           <div className="w-full bg-[#F2F3FF] p-3 rounded-xl border border-[#CBD5E1] text-left flex flex-col gap-2">
             <div className="flex items-center justify-between text-[13px] font-bold">

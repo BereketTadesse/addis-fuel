@@ -116,11 +116,12 @@ The key design choice: opening the app costs about 2 database reads, not hundred
 {
   "lastReportAt": "2026-11-27T09:05:00Z",
   "reportsToday": 4,
-  "day": "2026-11-27",
-  "stationsAddedToday": 0,
+  "day": 20261127,
   "trust": 1.0,
   "banned": false
 }
+
+`day` is the UTC date as a number (yyyymmdd) because Security Rules can compute that from `request.time` (`year() * 10000 + month() * 100 + day()`) but cannot format a date string.
 
 ## Status logic
 
@@ -177,7 +178,7 @@ Every write goes through Firestore Security Rules, which run on Google's servers
 | Pending stations | Fake stations | New stations hidden until 3 different users confirm or you approve; duplicates within 50 m blocked in the app |
 | Auto cleanup | Database growing forever | Reports carry expireAt (48 h) for Firestore TTL deletion; the live document keeps only the last 5 reports per fuel |
 
-**How a report is written.** The app sends one batched write with three parts: a new reports document, an update to the user's users document (cooldown and daily counter), and an update to that station's entry in live/addis. The rules check that all three happen together, so nobody can update the map without passing the rate limit.
+**How a report is written.** The app sends one transaction with three parts: a new reports document, an update to the user's users document (cooldown and daily counter), and an update to that station's entry in live/addis. The rules check that all three happen together, so nobody can update the map without passing the rate limit. The transaction reads live/addis first (one extra read per report) so the station's entry is rebuilt from the current server copy and reports other drivers sent in the last few minutes are never overwritten.
 
 **Security rules (starting point)**
 
@@ -187,41 +188,49 @@ service cloud.firestore {
 
     function signedIn() { return request.auth != null; }
     function uid() { return request.auth.uid; }
-    function isAdmin() { return exists(/databases/$(db)/documents/admins/$(uid())); }
+    function isAdmin() { return signedIn() && exists(/databases/$(db)/documents/admins/$(uid())); }
     function userPath() { return /databases/$(db)/documents/users/$(uid()); }
-    function notBanned() { return !exists(userPath()) || get(userPath()).data.banned == false; }
+    function notBanned() { return !exists(userPath()) || get(userPath()).data.get('banned', false) == false; }
     // True only when this write also updated the user's rate-limit document
     function passedRateLimit() { return getAfter(userPath()).data.lastReportAt == request.time; }
+    // UTC calendar day as an integer, e.g. 20261128. The app writes the same value (src/lib/reports.ts dayKey).
+    function today() { return request.time.year() * 10000 + request.time.month() * 100 + request.time.day(); }
+    // Rough Addis Ababa box (same as the Overpass query, with a small margin)
+    function inAddis(lat, lng) {
+      return lat is number && lng is number && lat > 8.7 && lat < 9.2 && lng > 38.5 && lng < 39.05;
+    }
 
     match /reports/{id} {
       allow read, update, delete: if isAdmin();
       allow create: if signedIn() && notBanned() && passedRateLimit()
         && request.resource.data.keys().hasOnly(['stationId','fuel','status','uid','createdAt','expireAt'])
+        && request.resource.data.stationId is string && request.resource.data.stationId.size() <= 64
         && request.resource.data.uid == uid()
         && request.resource.data.fuel in ['benzine', 'nafta']
         && request.resource.data.status in ['available', 'queue', 'empty']
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expireAt is timestamp;
     }
 
     match /users/{userId} {
       allow read: if signedIn() && uid() == userId;
-      allow create: if uid() == userId
+      // Admins may create a doc only to ban someone who never reported.
+      allow create: if isAdmin() || (signedIn() && uid() == userId
+        && request.resource.data.keys().hasOnly(['banned','trust','lastReportAt','day','reportsToday'])
         && request.resource.data.banned == false
         && request.resource.data.trust == 1.0
         && request.resource.data.lastReportAt == request.time
-        && request.resource.data.dayStart == request.time.date()
-        && request.resource.data.reportsToday == 1;
-      allow update: if isAdmin() || (uid() == userId
-        && request.resource.data.banned == resource.data.banned
-        && request.resource.data.trust == resource.data.trust
+        && request.resource.data.day == today()
+        && request.resource.data.reportsToday == 1);
+      allow update: if isAdmin() || (signedIn() && uid() == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReportAt','day','reportsToday'])
         && request.resource.data.lastReportAt == request.time
         && request.time > resource.data.lastReportAt + duration.value(60, 's')
-        && ((resource.data.dayStart == request.time.date()
-              && request.resource.data.dayStart == resource.data.dayStart
+        && request.resource.data.day == today()
+        && ((resource.data.get('day', 0) == today()
               && request.resource.data.reportsToday == resource.data.reportsToday + 1
               && request.resource.data.reportsToday <= 30)
-          || (resource.data.dayStart != request.time.date()
-              && request.resource.data.dayStart == request.time.date()
+          || (resource.data.get('day', 0) != today()
               && request.resource.data.reportsToday == 1)));
     }
 
@@ -237,18 +246,27 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name','brand','lat','lng','addedBy','confirmedBy','createdAt'])
         && request.resource.data.addedBy == uid()
         && request.resource.data.confirmedBy == [uid()]
-        && request.resource.data.name is string && request.resource.data.name.size() <= 60
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 60
+        && request.resource.data.brand is string && request.resource.data.brand.size() <= 40
+        && inAddis(request.resource.data.lat, request.resource.data.lng)
         && request.resource.data.createdAt == request.time;
-      // Confirming = adding your own id once, nothing else changes
-      allow update: if isAdmin() || (signedIn() && notBanned()
-        && !(uid() in resource.data.confirmedBy)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmedBy'])
-        && request.resource.data.confirmedBy == resource.data.confirmedBy.concat([uid()]));
+      // Users may only append their own id once to confirmedBy (it exists) or flaggedBy (it's wrong).
+      // Admins may approve (approved: true) or edit anything.
+      allow update: if isAdmin() || (signedIn() && notBanned() && (
+        (!(uid() in resource.data.confirmedBy)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['confirmedBy'])
+          && request.resource.data.confirmedBy == resource.data.confirmedBy.concat([uid()]))
+        || (!(uid() in resource.data.get('flaggedBy', []))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['flaggedBy'])
+          && request.resource.data.flaggedBy == resource.data.get('flaggedBy', []).concat([uid()]))));
       allow delete: if isAdmin();
     }
 
     match /admins/{id} {
-      allow read, write: if false; // created by hand in the Firebase console
+      // Created by hand in the Firebase console. Users may check only whether they are an admin.
+      allow read: if signedIn() && uid() == id;
+      allow write: if false;
     }
   }
 }
@@ -356,7 +374,7 @@ npm install -g firebase-tools
 firebase login
 firebase init   # choose Firestore, Hosting, Emulators
 
-7. **Download the stations from OpenStreetMap.** Run this query on Overpass Turbo (overpass-turbo.eu), export as GeoJSON, and convert it to public/stations.json. The box covers roughly the Addis Ababa city area.
+7. **Download the stations from OpenStreetMap.** Run `npm run stations` (scripts/fetch-stations.mjs), which sends this query to the Overpass API and writes public/stations.json. The box covers roughly the Addis Ababa city area.
 
 [out:json][timeout:60];
 (

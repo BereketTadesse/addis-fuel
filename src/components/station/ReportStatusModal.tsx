@@ -11,12 +11,33 @@ interface ReportStatusModalProps {
 }
 
 export function ReportStatusModal({ station, initialFuel, onClose }: ReportStatusModalProps) {
-  const { fuel, reportStatus } = useFuel();
-  const [selectedFuel, setSelectedFuel] = useState<FuelType>(initialFuel ?? fuel);
+  const { fuel } = useFuel();
+  if (!station) return null;
+  const startFuel = initialFuel ?? fuel;
+  // Keyed so the fuel selection resets each time the modal opens for a station/fuel.
+  return (
+    <ReportStatusModalContent
+      key={`${station.id}:${startFuel}`}
+      station={station}
+      startFuel={startFuel}
+      onClose={onClose}
+    />
+  );
+}
+
+function ReportStatusModalContent({
+  station,
+  startFuel,
+  onClose,
+}: {
+  station: Station;
+  startFuel: FuelType;
+  onClose: () => void;
+}) {
+  const { reportStatus } = useFuel();
+  const [selectedFuel, setSelectedFuel] = useState<FuelType>(startFuel);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  if (!station) return null;
 
   const handleSelectStatus = async (status: ReportStatus) => {
     setSubmitting(true);
@@ -25,11 +46,7 @@ export function ReportStatusModal({ station, initialFuel, onClose }: ReportStatu
       await reportStatus(station.id, selectedFuel, status);
       onClose();
     } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Please wait 60 seconds between reports."
-      );
+      setError(err instanceof Error ? err.message : "Could not send the report. Please try again.");
     } finally {
       setSubmitting(false);
     }

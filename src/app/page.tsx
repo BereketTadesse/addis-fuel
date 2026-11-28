@@ -9,7 +9,13 @@ import { StationDetailSheet } from "@/components/station/StationDetailSheet";
 import { ReportStatusModal } from "@/components/station/ReportStatusModal";
 import { PendingVerificationSheet } from "@/components/station/PendingVerificationSheet";
 import { stationStatus } from "@/lib/status";
-import { ADDIS_CENTER, ADDIS_HUBS, haversineMeters, ZONE_FILTERS } from "@/lib/geo";
+import {
+  haversineMeters,
+  NEARBY_RADIUS_M,
+  withinRadius,
+  ZONE_FILTERS,
+  ZONE_RADIUS_M,
+} from "@/lib/geo";
 import type { FuelType, PendingStation, Station } from "@/lib/types";
 
 export default function LiveMapPage() {
@@ -24,10 +30,15 @@ export default function LiveMapPage() {
   );
   const [selectedPending, setSelectedPending] = useState<PendingStation | null>(null);
 
-  const filteredStations = useMemo(() => {
-    if (selectedZone === "all") return stations;
-    return stations.filter((s) => s.subCity?.toLowerCase() === selectedZone.toLowerCase());
-  }, [stations, selectedZone]);
+  const zone = ZONE_FILTERS.find((z) => z.id === selectedZone) ?? ZONE_FILTERS[0];
+
+  // "Near me" shows stations within 5 km of the user (spec); a zone chip shows
+  // stations within 3 km of that zone's center.
+  const activeCenter = zone.center ?? userLocation;
+  const filteredStations = useMemo(
+    () => withinRadius(stations, activeCenter, zone.center ? ZONE_RADIUS_M : NEARBY_RADIUS_M),
+    [stations, activeCenter, zone.center]
+  );
 
   const counts = useMemo(() => {
     let available = 0;
@@ -43,34 +54,27 @@ export default function LiveMapPage() {
       available,
       queue,
       empty,
-      pending: pendingStations.filter((p) => p.confirmedBy.length < 3).length,
+      pending: withinRadius(pendingStations, activeCenter, zone.center ? ZONE_RADIUS_M : NEARBY_RADIUS_M)
+        .length,
     };
-  }, [filteredStations, liveDoc, fuel, pendingStations]);
-
-  const activeCenter = useMemo(() => {
-    if (selectedZone !== "all") {
-      const hub = ADDIS_HUBS.find((h) => h.subLabel.includes(selectedZone) || h.name === selectedZone);
-      if (hub) return { lat: hub.lat, lng: hub.lng };
-    }
-    return userLocation ?? ADDIS_CENTER;
-  }, [selectedZone, userLocation]);
+  }, [filteredStations, liveDoc, fuel, pendingStations, activeCenter, zone.center]);
 
   const nearestStation = useMemo(() => {
     if (selectedStation) return selectedStation;
     if (!filteredStations.length) return null;
-    const loc = userLocation ?? ADDIS_CENTER;
+    const loc = activeCenter;
     return [...filteredStations].sort(
       (a, b) =>
         haversineMeters(loc.lat, loc.lng, a.lat, a.lng) -
         haversineMeters(loc.lat, loc.lng, b.lat, b.lng)
     )[0];
-  }, [selectedStation, filteredStations, userLocation]);
+  }, [selectedStation, filteredStations, activeCenter]);
 
   return (
     <div className="flex flex-col w-full">
       {locationDenied && !activeHub && (
         <div className="mx-4 mt-2 p-2.5 rounded-lg bg-[#FFDCC3] text-[#2F1500] text-[12px] font-semibold flex items-center justify-between gap-2">
-          <span>Location access blocked. Showing Addis center.</span>
+          <span>Location access blocked. Showing stations near Meskel Square.</span>
           <Link href="/location" className="underline font-bold shrink-0">
             Pick Area →
           </Link>
@@ -130,11 +134,25 @@ export default function LiveMapPage() {
         liveDoc={liveDoc}
         fuel={fuel}
         center={activeCenter}
-        userLocation={userLocation ?? ADDIS_CENTER}
+        userLocation={userLocation}
         selectedStationId={nearestStation?.id ?? null}
         onSelectStation={(st) => setSelectedStation(st)}
         onSelectPending={(p) => setSelectedPending(p)}
       />
+
+      {filteredStations.length === 0 && stations.length > 0 && (
+        <div className="mx-4 mt-3 p-3 rounded-xl bg-white border border-[#CBD5E1] text-[13px] text-[#44474F]">
+          No known stations within {zone.center ? "3" : "5"} km.{" "}
+          <Link href="/location" className="font-bold text-[#00173B] underline">
+            Pick another area
+          </Link>{" "}
+          or{" "}
+          <Link href="/add" className="font-bold text-[#00173B] underline">
+            add a missing station
+          </Link>
+          .
+        </div>
+      )}
 
       {/* Selected Station Preview Card */}
       {nearestStation && (
@@ -142,7 +160,7 @@ export default function LiveMapPage() {
           station={nearestStation}
           entry={liveDoc[nearestStation.id]}
           fuel={fuel}
-          userLocation={userLocation ?? ADDIS_CENTER}
+          userLocation={userLocation}
           onOpenDetails={() => setDetailStation(nearestStation)}
           onOpenReport={() => setReportTarget({ station: nearestStation, fuel })}
         />
@@ -152,7 +170,7 @@ export default function LiveMapPage() {
       <StationDetailSheet
         station={detailStation}
         entry={detailStation ? liveDoc[detailStation.id] : undefined}
-        userLocation={userLocation ?? ADDIS_CENTER}
+        userLocation={userLocation}
         onClose={() => setDetailStation(null)}
         onOpenReport={(f) => {
           if (detailStation) setReportTarget({ station: detailStation, fuel: f });

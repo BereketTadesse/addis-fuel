@@ -15,12 +15,25 @@ export const ADDIS_HUBS: AddisHub[] = [
   { id: "merkato", name: "Merkato", subLabel: "Addis Ketema", lat: 9.0308, lng: 38.7346 },
 ];
 
-export const ZONE_FILTERS = [
-  { id: "all", label: "All Addis" },
-  { id: "Bole", label: "Bole (ቦሌ)" },
-  { id: "Kirkos", label: "Kirkos (ቂርቆስ)" },
-  { id: "Yeka", label: "Yeka (የካ)" },
-  { id: "Arada", label: "Arada (አራዳ)" },
+/** Stations farther than this from the user are not shown as "nearby" (spec: 5 km). */
+export const NEARBY_RADIUS_M = 5000;
+
+/** Radius around a zone's center used by the zone filter chips. */
+export const ZONE_RADIUS_M = 3000;
+
+export interface ZoneFilter {
+  id: string;
+  label: string;
+  /** Missing for "all", which means "near me". */
+  center?: { lat: number; lng: number };
+}
+
+export const ZONE_FILTERS: ZoneFilter[] = [
+  { id: "all", label: "Near me" },
+  { id: "Bole", label: "Bole (ቦሌ)", center: { lat: 8.9972, lng: 38.7868 } },
+  { id: "Kirkos", label: "Kirkos (ቂርቆስ)", center: { lat: 9.0181, lng: 38.7689 } },
+  { id: "Yeka", label: "Yeka (የካ)", center: { lat: 9.0205, lng: 38.8012 } },
+  { id: "Arada", label: "Arada (አራዳ)", center: { lat: 9.0338, lng: 38.7518 } },
 ];
 
 export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -36,9 +49,30 @@ export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: 
 
 export function formatDistanceKm(meters: number): string {
   if (meters < 1000) {
-    return `${(meters / 1000).toFixed(1)} km`;
+    return `${Math.max(10, Math.round(meters / 10) * 10)} m`;
   }
   return `${(meters / 1000).toFixed(1)} km`;
+}
+
+/** Points within radiusMeters of center. */
+export function withinRadius<T extends { lat: number; lng: number }>(
+  items: T[],
+  center: { lat: number; lng: number },
+  radiusMeters: number
+): T[] {
+  return items.filter((p) => haversineMeters(center.lat, center.lng, p.lat, p.lng) <= radiusMeters);
+}
+
+/** Rough lat/lng box around a point, for cheap Firestore range queries. */
+export function boundingBox(center: { lat: number; lng: number }, radiusMeters: number) {
+  const dLat = radiusMeters / 111_320;
+  const dLng = radiusMeters / (111_320 * Math.cos((center.lat * Math.PI) / 180));
+  return {
+    minLat: center.lat - dLat,
+    maxLat: center.lat + dLat,
+    minLng: center.lng - dLng,
+    maxLng: center.lng + dLng,
+  };
 }
 
 export function isDuplicateStation(

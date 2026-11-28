@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import type { FuelType, LiveStationEntry, Station } from "@/lib/types";
-import { formatRelativeAge, stationStatus } from "@/lib/status";
+import type { ComputedStatus, FuelType, LiveStationEntry, Station } from "@/lib/types";
+import { stationStatus } from "@/lib/status";
 import { formatDistanceKm, haversineMeters } from "@/lib/geo";
 import { FuelStatusBadge } from "./FuelStatusBadge";
 import { useFuel } from "@/components/FuelProvider";
@@ -15,18 +15,23 @@ interface StationDetailSheetProps {
   onOpenReport: (fuel: FuelType) => void;
 }
 
-export function StationDetailSheet({
+export function StationDetailSheet(props: StationDetailSheetProps) {
+  if (!props.station) return null;
+  // Keyed so "Still true?" state never carries over to another station.
+  return <StationDetailContent key={props.station.id} {...props} station={props.station} />;
+}
+
+function StationDetailContent({
   station,
   entry,
   userLocation,
   onClose,
   onOpenReport,
-}: StationDetailSheetProps) {
+}: StationDetailSheetProps & { station: Station }) {
   const { reportStatus } = useFuel();
-  const [vouched, setVouched] = useState(false);
-  const [vouching, setVouching] = useState(false);
-
-  if (!station) return null;
+  const [vouched, setVouched] = useState<Record<FuelType, boolean>>({ benzine: false, nafta: false });
+  const [vouching, setVouching] = useState<FuelType | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const benzine = stationStatus(entry?.benzine ?? []);
   const nafta = stationStatus(entry?.nafta ?? []);
@@ -38,20 +43,36 @@ export function StationDetailSheet({
   );
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`;
 
-  const handleVouch = async () => {
-    if (vouched || vouching) return;
-    const targetStatus =
-      benzine.status === "available" || benzine.status === "queue" || benzine.status === "empty"
-        ? benzine.status
-        : "available";
-    setVouching(true);
+  /** "Still true?" = a new report agreeing with the current status of that fuel. */
+  const handleVouch = async (fuelType: FuelType, computed: ComputedStatus) => {
+    if (vouched[fuelType] || vouching || computed.status === "unknown") return;
+    setVouching(fuelType);
+    setError(null);
     try {
-      await reportStatus(station.id, "benzine", targetStatus);
-      setVouched(true);
+      await reportStatus(station.id, fuelType, computed.status);
+      setVouched((v) => ({ ...v, [fuelType]: true }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send the confirmation.");
     } finally {
-      setVouching(false);
+      setVouching(null);
     }
   };
+
+  const vouchButton = (fuelType: FuelType, computed: ComputedStatus) =>
+    computed.status === "unknown" ? null : (
+      <button
+        type="button"
+        onClick={() => handleVouch(fuelType, computed)}
+        disabled={vouched[fuelType] || vouching !== null}
+        className={`min-h-[44px] px-3 rounded-lg font-bold text-[12px] border transition-colors ${
+          vouched[fuelType]
+            ? "bg-[#15803D] text-white border-[#15803D]"
+            : "bg-white text-[#00173B] border-[#CBD5E1]"
+        }`}
+      >
+        {vouched[fuelType] ? "✓ Confirmed!" : vouching === fuelType ? "Sending..." : "👍 Still true? (ይረጋገጣል)"}
+      </button>
+    );
 
   const handleShare = async () => {
     const shareText = `${station.name} (${station.brand}) - Check live fuel status on Addis Fuel Tracker`;
@@ -125,6 +146,7 @@ export function StationDetailSheet({
             </button>
           </div>
           <FuelStatusBadge computed={benzine} />
+          {vouchButton("benzine", benzine)}
           {benzine.conflict && (
             <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">
               Conflicting reports: {benzine.counts.a} available, {benzine.counts.q} queue,{" "}
@@ -149,6 +171,7 @@ export function StationDetailSheet({
             </button>
           </div>
           <FuelStatusBadge computed={nafta} />
+          {vouchButton("nafta", nafta)}
           {nafta.conflict && (
             <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">
               Conflicting reports: {nafta.counts.a} available, {nafta.counts.q} queue,{" "}
@@ -157,26 +180,11 @@ export function StationDetailSheet({
           )}
         </div>
 
-        {/* Still True? Vouch Row */}
-        <div className="bg-[#E2E7FF] p-3 rounded-xl flex items-center justify-between gap-2">
-          <span className="text-[13px] font-medium text-[#131B2E]">
-            {benzine.newestReportAt
-              ? `Last report ${formatRelativeAge(benzine.newestReportAt)}`
-              : "Help drivers verify this station"}
-          </span>
-          <button
-            type="button"
-            onClick={handleVouch}
-            disabled={vouched || vouching}
-            className={`min-h-[44px] px-4 rounded-lg font-bold text-[13px] border transition-colors ${
-              vouched
-                ? "bg-[#15803D] text-white border-[#15803D]"
-                : "bg-white text-[#00173B] border-[#CBD5E1]"
-            }`}
-          >
-            {vouched ? "✓ Confirmed!" : "👍 Still True? (ይረጋገጣል)"}
-          </button>
-        </div>
+        {error && (
+          <div className="p-2.5 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">
+            {error}
+          </div>
+        )}
 
         {/* Primary & Secondary Actions */}
         <div className="flex flex-col gap-2">

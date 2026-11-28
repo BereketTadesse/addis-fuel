@@ -5,6 +5,7 @@ import type { PendingStation } from "@/lib/types";
 import { formatDistanceKm, haversineMeters } from "@/lib/geo";
 import { formatRelativeAge } from "@/lib/status";
 import { useFuel } from "@/components/FuelProvider";
+import { CONFIRMATIONS_TO_GO_LIVE } from "@/lib/reports";
 
 interface PendingVerificationSheetProps {
   station: PendingStation | null;
@@ -12,32 +13,57 @@ interface PendingVerificationSheetProps {
 }
 
 export function PendingVerificationSheet({ station, onClose }: PendingVerificationSheetProps) {
-  const { userLocation, confirmPending, uid } = useFuel();
-  const [confirming, setConfirming] = useState(false);
-  const [disputed, setDisputed] = useState(false);
-
   if (!station) return null;
+  // Keyed so confirm/flag state never carries over to another station.
+  return <PendingVerificationContent key={station.id} initial={station} onClose={onClose} />;
+}
 
-  const count = station.confirmedBy.length;
+function PendingVerificationContent({
+  initial,
+  onClose,
+}: {
+  initial: PendingStation;
+  onClose: () => void;
+}) {
+  const { userLocation, pendingStations, confirmPending, flagPending, uid } = useFuel();
+  const [busy, setBusy] = useState<"confirm" | "flag" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmedNow, setConfirmedNow] = useState(false);
+
+  // Read the latest copy from context so counts update after confirming.
+  // If it is no longer pending, it just reached 3 confirmations and went live.
+  const current = pendingStations.find((p) => p.id === initial.id);
+  const wentLive = !current && confirmedNow;
+  const station = current ?? initial;
+
+  const count = wentLive
+    ? CONFIRMATIONS_TO_GO_LIVE
+    : Math.min(station.confirmedBy.length, CONFIRMATIONS_TO_GO_LIVE);
   const alreadyConfirmed = station.confirmedBy.includes(uid);
-  const distMeters = haversineMeters(
-    userLocation?.lat ?? 9.0108,
-    userLocation?.lng ?? 38.7613,
-    station.lat,
-    station.lng
-  );
-  const pct = Math.min(100, Math.round((count / 3) * 100));
+  const disputed = station.flaggedBy.includes(uid);
+  const distMeters = haversineMeters(userLocation.lat, userLocation.lng, station.lat, station.lng);
+  const pct = Math.min(100, Math.round((count / CONFIRMATIONS_TO_GO_LIVE) * 100));
 
-  const handleConfirm = async () => {
-    if (alreadyConfirmed || confirming) return;
-    setConfirming(true);
+  const run = async (kind: "confirm" | "flag") => {
+    if (busy) return;
+    setBusy(kind);
+    setError(null);
     try {
-      await confirmPending(station);
+      if (kind === "confirm") {
+        await confirmPending(station);
+        setConfirmedNow(true);
+      } else {
+        await flagPending(station);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
-      setConfirming(false);
+      setBusy(null);
     }
   };
-
+  const handleConfirm = () => {
+    if (!alreadyConfirmed) void run("confirm");
+  };
   return (
     <div className="fixed inset-0 z-50 bg-[#0F172A]/60 flex items-end justify-center">
       <div className="w-full max-w-2xl bg-white rounded-t-2xl border-t border-[#94A3B8] p-4 pb-8 flex flex-col gap-4">
@@ -79,18 +105,27 @@ export function PendingVerificationSheet({ station, onClose }: PendingVerificati
             <div className={`rounded-sm ${count >= 3 ? "bg-[#15803D]" : "bg-[#DAE2FD]"}`} />
           </div>
           <p className="text-[13px] text-[#44474F]">
-            {Math.max(0, 3 - count)} more driver{3 - count === 1 ? "" : "s"} need to confirm this
-            station physically exists before it appears on the live public fuel tracker.
+            {wentLive
+              ? "Confirmed by 3 drivers. This station is now live on the map."
+              : `${CONFIRMATIONS_TO_GO_LIVE - count} more driver${
+                  CONFIRMATIONS_TO_GO_LIVE - count === 1 ? "" : "s"
+                } need to confirm this station physically exists before it appears on the live public fuel tracker.`}
           </p>
           <p className="text-[12px] font-semibold text-[#131B2E]">
-            📍 You are {Math.round(distMeters)}m away — confirm only if you can see this station.
+            📍 You are {formatDistanceKm(distMeters)} away — confirm only if you can see this station.
           </p>
         </div>
+
+        {error && (
+          <div className="p-2.5 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">
+            {error}
+          </div>
+        )}
 
         <div className="flex flex-col gap-2">
           <button
             type="button"
-            disabled={alreadyConfirmed || confirming}
+            disabled={alreadyConfirmed || busy !== null || wentLive}
             onClick={handleConfirm}
             className={`min-h-[48px] w-full rounded-lg font-bold text-[14px] ${
               alreadyConfirmed
@@ -98,15 +133,17 @@ export function PendingVerificationSheet({ station, onClose }: PendingVerificati
                 : "bg-[#00173B] hover:bg-[#0F2C59] text-white"
             }`}
           >
-            {alreadyConfirmed
-              ? `✓ Confirmed (${count}/3)`
+            {busy === "confirm"
+              ? "Confirming..."
+              : alreadyConfirmed || wentLive
+              ? `✓ Confirmed (${count}/${CONFIRMATIONS_TO_GO_LIVE})`
               : "✓ Confirm this station exists (አረጋግጥ)"}
           </button>
 
           <button
             type="button"
-            disabled={disputed}
-            onClick={() => setDisputed(true)}
+            disabled={disputed || busy !== null}
+            onClick={() => void run("flag")}
             className="min-h-[44px] w-full rounded-lg text-[#DC2626] font-bold text-[13px] hover:bg-[#FFDAD6]/40 disabled:opacity-50"
           >
             {disputed ? "Flagged for admin review" : "⚠ Report incorrect / doesn't exist"}
