@@ -1,0 +1,36 @@
+name: Daily OSM Fuel Station Sync
+
+on:
+  schedule:
+    # 00:00 UTC = 03:00 AM Addis Ababa time (EAT, UTC+3)
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: osm-postgres-sync
+  cancel-in-progress: false
+
+jobs:
+  sync-osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+          cache-dependency-path: Backend/requirements.txt
+
+      - name: Install Backend dependencies
+        run: pip install -r Backend/requirements.txt
+
+      - name: Run OSM -> Supabase PostgreSQL sync
+        working-directory: Backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/import_osm_stations.py --scheduled
+

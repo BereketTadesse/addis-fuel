@@ -15,10 +15,18 @@
 next-env.d.ts
 
 # local env files
+.env
 .env*.local
+Backend/.env
 
 # vercel
 .vercel
+
+# python / backend
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
 
 # debug
 npm-debug.log*

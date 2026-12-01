@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useFuel } from "@/components/FuelProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { formatDistanceKm, haversineMeters, NEARBY_RADIUS_M } from "@/lib/geo";
 import Link from "next/link";
 import { stationStatus } from "@/lib/status";
@@ -11,7 +12,9 @@ import { ReportStatusModal } from "@/components/station/ReportStatusModal";
 import type { FuelType, Station } from "@/lib/types";
 
 export default function StationListPage() {
-  const { stations, liveDoc, fuel, userLocation, reportStatus } = useFuel();
+  const { stations, stationsLoading, stationsError, reloadStations, liveDoc, fuel, userLocation, reportStatus } =
+    useFuel();
+  const { isAuthenticated, promptLogin } = useAuth();
   const [hasFuelOnly, setHasFuelOnly] = useState(false);
   const [detailStation, setDetailStation] = useState<Station | null>(null);
   const [reportTarget, setReportTarget] = useState<{ station: Station; fuel: FuelType } | null>(
@@ -45,6 +48,10 @@ export default function StationListPage() {
     status: "available" | "queue" | "empty"
   ) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      promptLogin("/list", "confirm fuel status");
+      return;
+    }
     if (votedIds[station.id]) return;
     setVoteError(null);
     setVotedIds((prev) => ({ ...prev, [station.id]: true }));
@@ -96,6 +103,19 @@ export default function StationListPage() {
       )}
 
       {/* Station Cards */}
+      {stationsLoading && (
+        <div className="p-4 rounded-xl bg-[#EAEDFF] text-[#00173B] text-[13px] font-bold text-center">
+          Loading fuel stations...
+        </div>
+      )}
+      {stationsError && (
+        <div className="p-3 rounded-xl bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold flex items-center justify-between gap-2">
+          <span>API offline ({stationsError}) — showing cached stations.</span>
+          <button type="button" onClick={reloadStations} className="underline font-bold shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
       <div className="flex flex-col gap-3">
         {sortedStations.map(({ station, distance, computed }) => {
           const isStale = computed.status === "unknown";

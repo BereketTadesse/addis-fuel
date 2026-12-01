@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type L from "leaflet";
 import { useFuel } from "@/components/FuelProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { ADDIS_CENTER, isDuplicateStation } from "@/lib/geo";
 
 const BRANDS = [
@@ -20,13 +21,15 @@ const BRANDS = [
 
 export default function AddStationPage() {
   const router = useRouter();
-  const { stations, pendingStations, userLocation, addStation, fuel } = useFuel();
+  const { stations, pendingStations, userLocation, retryGeolocation, addStation, fuel } = useFuel();
+  const { isAuthenticated, promptLogin } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [coords, setCoords] = useState<{ lat: number; lng: number }>(
     userLocation ?? ADDIS_CENTER
   );
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("TotalEnergies");
+  const [fuelCodes, setFuelCodes] = useState<string[]>([]);
   const [initialStatus, setInitialStatus] = useState<"available" | "queue">("available");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -58,6 +61,9 @@ export default function AddStationPage() {
         const c = map.getCenter();
         setCoords({ lat: Number(c.lat.toFixed(5)), lng: Number(c.lng.toFixed(5)) });
       });
+      map.on("click", (ev) => {
+        map.panTo(ev.latlng);
+      });
 
       mapRef.current = map;
     }
@@ -76,6 +82,11 @@ export default function AddStationPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+
+    if (!isAuthenticated) {
+      promptLogin("/add", "submit a missing fuel station");
+      return;
+    }
 
     if (!name.trim()) {
       setError("Please enter a station name.");
@@ -98,6 +109,7 @@ export default function AddStationPage() {
         lng: coords.lng,
         initialStatus,
         fuel,
+        fuelCodes,
       });
       setStatusWarning(result.reportError);
       setStep(3);
@@ -130,18 +142,34 @@ export default function AddStationPage() {
 
       {step === 1 && (
         <div className="flex flex-col gap-3">
-          <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between">
+          <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-2">
             <div>
               <h1 className="text-[16px] font-bold text-[#131B2E]">ቦታውን ይምረጡ (Set Location)</h1>
-              <p className="text-[12px] text-[#44474F]">Drag map to position station center</p>
+              <p className="text-[12px] text-[#44474F]">Drag or tap map to position station</p>
             </div>
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="min-w-[44px] min-h-[44px] text-[#44474F] font-bold"
-            >
-              ✕
-            </button>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={async () => {
+                  const ok = await retryGeolocation();
+                  if (ok && mapRef.current) {
+                    mapRef.current.setView([userLocation.lat, userLocation.lng], 16, {
+                      animate: true,
+                    });
+                  }
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg bg-[#EAEDFF] text-[#00173B] text-[11px] font-bold"
+              >
+                📍 Use GPS
+              </button>
+              <button
+                type="button"
+                onClick={() => router.push("/")}
+                className="min-w-[40px] min-h-[40px] text-[#44474F] font-bold"
+              >
+                ✕
+              </button>
+            </div>
           </div>
 
           <div className="relative w-full h-[50vh] min-h-[300px] rounded-xl overflow-hidden border border-[#CBD5E1]">
@@ -222,6 +250,38 @@ export default function AddStationPage() {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-bold">Supported Fuel Types (if known)</span>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { code: "petrol", label: "⛽ Benzine (Petrol)" },
+                { code: "diesel", label: "🛢️ Nafta (Diesel)" },
+              ].map((ft) => {
+                const checked = fuelCodes.includes(ft.code);
+                return (
+                  <button
+                    key={ft.code}
+                    type="button"
+                    onClick={() =>
+                      setFuelCodes((prev) =>
+                        prev.includes(ft.code)
+                          ? prev.filter((c) => c !== ft.code)
+                          : [...prev, ft.code]
+                      )
+                    }
+                    className={`min-h-[44px] px-3 rounded-lg border text-[12px] font-bold ${
+                      checked
+                        ? "bg-[#0F2C59] text-white border-[#0F2C59]"
+                        : "bg-white text-[#131B2E] border-[#CBD5E1]"
+                    }`}
+                  >
+                    {ft.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="flex flex-col gap-1.5">

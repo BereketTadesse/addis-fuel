@@ -1,13 +1,20 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/components/AuthProvider";
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { isAuthenticated, profile } = useAuth();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   const isMap = pathname === "/";
   const isList = pathname === "/list";
+  const isAdminPage = pathname === "/admin";
+  const showAdmin = mounted && isAuthenticated && profile?.role === "admin";
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 pb-safe bg-[#FAF8FF] border-t border-[#CBD5E1]">
@@ -41,6 +48,23 @@ export function BottomNav() {
           </svg>
           <span className="text-[12px] mt-0.5">List</span>
         </Link>
+
+        {showAdmin && (
+          <Link
+            href="/admin"
+            aria-current={isAdminPage ? "page" : undefined}
+            className={`flex flex-col items-center justify-center min-w-[72px] min-h-[48px] px-4 py-1.5 rounded-lg transition-colors ${
+              isAdminPage
+                ? "bg-[#0F2C59] text-white font-bold"
+                : "text-[#44474F] hover:text-[#131B2E] font-medium"
+            }`}
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+            </svg>
+            <span className="text-[12px] mt-0.5">Admin</span>
+          </Link>
+        )}
       </div>
     </nav>
   );

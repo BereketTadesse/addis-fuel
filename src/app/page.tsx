@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useFuel } from "@/components/FuelProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { StationQuickCard } from "@/components/station/StationQuickCard";
 import { StationDetailSheet } from "@/components/station/StationDetailSheet";
@@ -19,8 +20,20 @@ import {
 import type { FuelType, PendingStation, Station } from "@/lib/types";
 
 export default function LiveMapPage() {
-  const { stations, pendingStations, liveDoc, fuel, userLocation, locationDenied, activeHub } =
-    useFuel();
+  const {
+    stations,
+    stationsLoading,
+    stationsError,
+    reloadStations,
+    pendingStations,
+    liveDoc,
+    fuel,
+    userLocation,
+    locationDenied,
+    activeHub,
+    retryGeolocation,
+  } = useFuel();
+  const { isAuthenticated, promptLogin } = useAuth();
 
   const [selectedZone, setSelectedZone] = useState<string>("all");
   const [selectedStation, setSelectedStation] = useState<Station | null>(null);
@@ -81,6 +94,21 @@ export default function LiveMapPage() {
         </div>
       )}
 
+      {stationsLoading && (
+        <div className="mx-4 mt-2 p-2.5 rounded-lg bg-[#EAEDFF] text-[#00173B] text-[12px] font-bold">
+          Loading fuel stations...
+        </div>
+      )}
+
+      {stationsError && (
+        <div className="mx-4 mt-2 p-2.5 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold flex items-center justify-between gap-2">
+          <span>API offline ({stationsError}) — showing cached stations.</span>
+          <button type="button" onClick={reloadStations} className="underline font-bold shrink-0">
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* City Overview & Zone Chips */}
       <div className="px-4 pt-2 pb-2 flex flex-col gap-2 bg-[#FAF8FF]">
         <div className="flex items-center justify-between gap-2 py-1.5 px-3 bg-[#EAEDFF] rounded-lg border border-[#CBD5E1] text-[11px] font-bold">
@@ -138,6 +166,7 @@ export default function LiveMapPage() {
         selectedStationId={nearestStation?.id ?? null}
         onSelectStation={(st) => setSelectedStation(st)}
         onSelectPending={(p) => setSelectedPending(p)}
+        onRecenter={retryGeolocation}
       />
 
       {filteredStations.length === 0 && stations.length > 0 && (
@@ -162,7 +191,13 @@ export default function LiveMapPage() {
           fuel={fuel}
           userLocation={userLocation}
           onOpenDetails={() => setDetailStation(nearestStation)}
-          onOpenReport={() => setReportTarget({ station: nearestStation, fuel })}
+          onOpenReport={() => {
+            if (!isAuthenticated) {
+              promptLogin(`/?station=${nearestStation.id}`, "report fuel availability");
+              return;
+            }
+            setReportTarget({ station: nearestStation, fuel });
+          }}
         />
       )}
 
@@ -173,6 +208,10 @@ export default function LiveMapPage() {
         userLocation={userLocation}
         onClose={() => setDetailStation(null)}
         onOpenReport={(f) => {
+          if (!isAuthenticated) {
+            promptLogin("/", "report fuel availability");
+            return;
+          }
           if (detailStation) setReportTarget({ station: detailStation, fuel: f });
         }}
       />

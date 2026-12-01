@@ -6,6 +6,7 @@ import { stationStatus } from "@/lib/status";
 import { formatDistanceKm, haversineMeters } from "@/lib/geo";
 import { FuelStatusBadge } from "./FuelStatusBadge";
 import { useFuel } from "@/components/FuelProvider";
+import { useAuth } from "@/components/AuthProvider";
 
 interface StationDetailSheetProps {
   station: Station | null;
@@ -29,6 +30,7 @@ function StationDetailContent({
   onOpenReport,
 }: StationDetailSheetProps & { station: Station }) {
   const { reportStatus } = useFuel();
+  const { isAuthenticated, promptLogin } = useAuth();
   const [vouched, setVouched] = useState<Record<FuelType, boolean>>({ benzine: false, nafta: false });
   const [vouching, setVouching] = useState<FuelType | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,6 +47,10 @@ function StationDetailContent({
 
   /** "Still true?" = a new report agreeing with the current status of that fuel. */
   const handleVouch = async (fuelType: FuelType, computed: ComputedStatus) => {
+    if (!isAuthenticated) {
+      promptLogin("/", "confirm this station's fuel status");
+      return;
+    }
     if (vouched[fuelType] || vouching || computed.status === "unknown") return;
     setVouching(fuelType);
     setError(null);

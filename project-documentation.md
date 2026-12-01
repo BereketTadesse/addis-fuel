@@ -414,3 +414,105 @@ Your app is now live at https://addis-fuel.web.app (or your project's name).
 | Security Rules | Firestore rules that decide who can read and write what |
 | Spark plan | Firebase's free plan, no credit card needed |
 | TTL | "Time to live": Firestore deletes documents automatically after a set date |
+
+
+## Database Schema & ERD (Supabase PostgreSQL + PostGIS)
+
+The backend uses 9 SQLAlchemy 2.0 models managed by Alembic in `Backend/app/models/` with PostGIS (`GEOGRAPHY(Point, 4326)`) and Supabase `auth.users` integration.
+
+```mermaid
+erDiagram
+    "auth.users" ||--|| profiles : "id (FK)"
+    profiles ||--o{ fuel_stations : "added_by / verified_by"
+    profiles ||--o{ fuel_reports : "user_id"
+    profiles ||--o{ station_confirmations : "user_id"
+    profiles ||--o{ sync_logs : "triggered_by"
+    profiles ||--o{ duplicate_candidates : "reviewed_by"
+    fuel_stations ||--o{ station_fuels : "station_id"
+    fuel_types ||--o{ station_fuels : "fuel_type_id"
+    station_fuels ||--o{ fuel_reports : "station_fuel_id"
+    fuel_stations ||--o{ station_confirmations : "station_id"
+    fuel_stations ||--o{ station_osm_links : "station_id"
+    fuel_stations ||--o{ duplicate_candidates : "existing_station_id / candidate_station_id"
+
+    profiles {
+        uuid id PK
+        varchar display_name
+        user_role_enum role
+        float trust_score
+        boolean is_banned
+    }
+    fuel_stations {
+        uuid id PK
+        varchar name
+        varchar brand
+        geography location
+        station_source_enum source
+        verification_status_enum verification_status
+        boolean is_active
+    }
+    fuel_types {
+        smallint id PK
+        varchar name
+        varchar code UK
+        boolean is_active
+    }
+    station_fuels {
+        uuid id PK
+        uuid station_id FK
+        smallint fuel_type_id FK
+        fuel_availability_status_enum current_status
+        queue_status_enum queue_status
+        int queue_length
+        int waiting_minutes
+        float confidence_score
+        boolean has_conflicting_reports
+    }
+    fuel_reports {
+        uuid id PK
+        uuid station_fuel_id FK
+        uuid user_id FK
+        report_availability_enum availability
+        report_queue_status_enum queue_status
+        int queue_length
+        int waiting_minutes
+        boolean is_valid
+        timestamptz created_at
+    }
+    station_confirmations {
+        uuid id PK
+        uuid station_id FK
+        uuid user_id FK
+        confirmation_decision_enum decision
+        float distance_meters
+        float gps_accuracy_meters
+    }
+    station_osm_links {
+        uuid id PK
+        uuid station_id FK
+        bigint osm_id
+        osm_element_type_enum osm_type
+        int osm_version
+        jsonb osm_tags
+    }
+    sync_logs {
+        uuid id PK
+        sync_trigger_type_enum trigger_type
+        sync_status_enum status
+        int total_fetched
+        int total_inserted
+        int total_updated
+        int total_skipped
+        int duplicates_found
+    }
+    duplicate_candidates {
+        uuid id PK
+        uuid existing_station_id FK
+        uuid candidate_station_id FK
+        bigint osm_id
+        osm_element_type_enum osm_type
+        geography candidate_location
+        float distance_meters
+        duplicate_status_enum status
+    }
+```

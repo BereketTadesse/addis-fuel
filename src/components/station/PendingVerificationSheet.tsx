@@ -5,6 +5,7 @@ import type { PendingStation } from "@/lib/types";
 import { formatDistanceKm, haversineMeters } from "@/lib/geo";
 import { formatRelativeAge } from "@/lib/status";
 import { useFuel } from "@/components/FuelProvider";
+import { useAuth } from "@/components/AuthProvider";
 import { CONFIRMATIONS_TO_GO_LIVE } from "@/lib/reports";
 
 interface PendingVerificationSheetProps {
@@ -26,6 +27,7 @@ function PendingVerificationContent({
   onClose: () => void;
 }) {
   const { userLocation, pendingStations, confirmPending, flagPending, uid } = useFuel();
+  const { isAuthenticated, promptLogin } = useAuth();
   const [busy, setBusy] = useState<"confirm" | "flag" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirmedNow, setConfirmedNow] = useState(false);
@@ -45,6 +47,10 @@ function PendingVerificationContent({
   const pct = Math.min(100, Math.round((count / CONFIRMATIONS_TO_GO_LIVE) * 100));
 
   const run = async (kind: "confirm" | "flag") => {
+    if (!isAuthenticated) {
+      promptLogin("/", kind === "confirm" ? "verify this fuel station" : "report an invalid station");
+      return;
+    }
     if (busy) return;
     setBusy(kind);
     setError(null);

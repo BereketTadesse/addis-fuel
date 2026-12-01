@@ -16,6 +16,7 @@ interface LeafletMapProps {
   selectedStationId: string | null;
   onSelectStation: (station: Station) => void;
   onSelectPending: (pending: PendingStation) => void;
+  onRecenter?: () => Promise<boolean> | void;
 }
 
 export function LeafletMap({
@@ -28,6 +29,7 @@ export function LeafletMap({
   selectedStationId,
   onSelectStation,
   onSelectPending,
+  onRecenter,
 }: LeafletMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -155,7 +157,10 @@ export function LeafletMap({
     }
   }, [stations, pendingStations, liveDoc, fuel, selectedStationId, userLocation, onSelectStation, onSelectPending]);
 
-  const handleRecenter = () => {
+  const handleRecenter = async () => {
+    if (onRecenter) {
+      await onRecenter();
+    }
     if (mapRef.current) {
       mapRef.current.setView([userLocation.lat, userLocation.lng], 14, { animate: true });
     }

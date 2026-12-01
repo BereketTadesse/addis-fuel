@@ -7,7 +7,7 @@ import { ADDIS_HUBS } from "@/lib/geo";
 
 export default function LocationPickerPage() {
   const router = useRouter();
-  const { selectHub, retryGeolocation } = useFuel();
+  const { selectHub, retryGeolocation, locationError } = useFuel();
   const [query, setQuery] = useState("");
   const [checkingGps, setCheckingGps] = useState(false);
 
@@ -47,10 +47,15 @@ export default function LocationPickerPage() {
           type="button"
           onClick={handleRetryGps}
           disabled={checkingGps}
-          className="mt-4 min-h-[48px] px-5 bg-[#DAE2FD] hover:bg-[#CBD5E1] text-[#00173B] font-bold text-[13px] rounded-lg flex items-center justify-center gap-2 w-full sm:w-auto"
+          className="mt-4 min-h-[48px] px-5 bg-[#DAE2FD] hover:bg-[#CBD5E1] text-[#00173B] font-bold text-[13px] rounded-lg flex items-center justify-center gap-2 w-full sm:w-auto disabled:opacity-60"
         >
           <span>{checkingGps ? "Checking GPS..." : "Try location again"}</span>
         </button>
+        {locationError && (
+          <div className="mt-3 p-2.5 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold w-full text-left">
+            {locationError}
+          </div>
+        )}
       </div>
 
       {/* Search Box */}
