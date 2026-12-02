@@ -240,7 +240,7 @@ def test_admin_station_permissions_and_soft_delete(client, monkeypatch):
         c.patch(
             f"/api/admin/stations/{station_id}",
             headers={"Authorization": f"Bearer {driver_token}"},
-            json={"verification_status": "verified"},
+            json={"name": "Renamed", "reason": "Fix name"},
         ).status_code
         == 403
     )
@@ -258,9 +258,15 @@ def test_admin_station_permissions_and_soft_delete(client, monkeypatch):
     )
     mock_db.get.side_effect = lambda model, pk: admin_profile if model is Profile else station
     admin_token = _make_jwt(secret, str(admin_uid))
+    # A reason is required
+    assert c.delete(
+        f"/api/admin/stations/{station_id}",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    ).status_code == 422
     del_res = c.delete(
         f"/api/admin/stations/{station_id}",
         headers={"Authorization": f"Bearer {admin_token}"},
+        params={"reason": "Station closed permanently"},
     )
     assert del_res.status_code == 200
     assert del_res.json()["is_active"] is False

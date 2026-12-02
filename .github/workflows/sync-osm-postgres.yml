@@ -34,3 +34,10 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python scripts/import_osm_stations.py --scheduled
 
+      - name: Run bounded database maintenance & pending report evaluation
+        if: ${{ !cancelled() }}
+        working-directory: Backend
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python scripts/run_maintenance.py
+

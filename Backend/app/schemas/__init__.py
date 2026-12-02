@@ -1,10 +1,15 @@
 from typing import Literal
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from app.schemas.auth import ProfileResponse, ProfileUpdateDTO
 
 
-class FuelReportCreate(BaseModel):
-    station_id: str
+def _unknown_to_none(val):
+    if isinstance(val, str) and val.strip().lower() in ("", "unknown", "null", "none_selected"):
+        return None
+    return val
+
+
+class StationReportCreate(BaseModel):
     fuel_code: str = Field(default="petrol", max_length=30)
     availability: Literal["available", "unavailable"] | None = None
     queue_status: Literal["none", "short", "medium", "long"] | None = None
@@ -12,6 +17,12 @@ class FuelReportCreate(BaseModel):
     waiting_minutes: int | None = Field(default=None, ge=0, le=600)
     user_lat: float = Field(ge=-90, le=90)
     user_lng: float = Field(ge=-180, le=180)
+    gps_accuracy_meters: float | None = Field(default=None, gt=0, le=5000)
+
+    @field_validator("availability", "queue_status", mode="before")
+    @classmethod
+    def normalize_unknown(cls, v):
+        return _unknown_to_none(v)
 
     @model_validator(mode="after")
     def require_observation(self):
@@ -23,6 +34,17 @@ class FuelReportCreate(BaseModel):
         ):
             raise ValueError("At least one availability or queue observation must be provided.")
         return self
+
+
+class ConfirmReportCreate(BaseModel):
+    fuel_code: str = Field(default="petrol", max_length=30)
+    user_lat: float = Field(ge=-90, le=90)
+    user_lng: float = Field(ge=-180, le=180)
+    gps_accuracy_meters: float | None = Field(default=None, gt=0, le=5000)
+
+
+class FuelReportCreate(StationReportCreate):
+    station_id: str
 
 
 class StationCreate(BaseModel):
@@ -41,19 +63,10 @@ class StationConfirmCreate(BaseModel):
     gps_accuracy_meters: float = Field(ge=0, le=5000)
 
 
-class AdminStationUpdate(BaseModel):
-    name: str | None = Field(default=None, min_length=2, max_length=150)
-    brand: str | None = Field(default=None, max_length=100)
-    address: str | None = Field(default=None, max_length=300)
-    verification_status: Literal["pending", "verified", "under_review", "rejected"] | None = None
-    is_active: bool | None = None
-
-
 __all__ = [
     "FuelReportCreate",
     "StationCreate",
     "StationConfirmCreate",
-    "AdminStationUpdate",
     "ProfileResponse",
     "ProfileUpdateDTO",
 ]

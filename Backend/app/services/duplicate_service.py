@@ -193,7 +193,8 @@ def resolve_duplicate_merge(
     dc.reviewed_by = admin_profile.id if admin_profile else None
     dc.reviewed_at = now
     dc.resolution_notes = resolution_notes
-    db.commit()
+    # No commit here: the caller commits together with its audit log entry (one transaction).
+    db.flush()
 
     return {
         "candidate_id": str(dc.id),
@@ -218,6 +219,7 @@ def dismiss_duplicate_candidate(
     dc.reviewed_by = admin_profile.id if admin_profile else None
     dc.reviewed_at = datetime.now(timezone.utc)
     dc.resolution_notes = resolution_notes
-    db.commit()
+    # No commit here: the caller commits together with its audit log entry (one transaction).
+    db.flush()
     return {"candidate_id": str(dc.id), "status": dc.status}
 

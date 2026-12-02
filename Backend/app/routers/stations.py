@@ -1,12 +1,12 @@
 from datetime import datetime, timedelta, timezone
 import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from geoalchemy2.elements import WKTElement
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_db
-from app.dependencies.auth import require_registered_user, require_trusted_user
+from app.dependencies.auth import require_trusted_user
 from app.models import (
     FuelAvailabilityStatus,
     FuelStation,
@@ -26,7 +26,12 @@ from app.schemas.stations import (
     StationResponse,
     StationSubmissionResponse,
 )
-from app.schemas import StationConfirmCreate
+from app.schemas import ConfirmReportCreate, StationConfirmCreate, StationReportCreate
+from app.services.reporting_service import (
+    confirm_existing_report_service,
+    get_station_status_service,
+    submit_fuel_report_service,
+)
 from app.services.geo_queries import (
     MAX_LIMIT,
     MAX_RADIUS_METERS,
@@ -35,7 +40,9 @@ from app.services.geo_queries import (
     query_station_by_id,
     query_stations_paginated,
 )
+from app.services.cache_service import invalidate_station_caches, public_cache
 from app.services.protection import enforce_station_submit_limit
+from app.services.rate_limit import rate_limit_dependency, write_rate_limit
 from app.services.verification_service import (
     get_nearby_pending_stations,
     submit_station_confirmation,
@@ -113,30 +120,40 @@ def _parse_bbox(bbox_str: str | None) -> tuple[float, float, float, float] | Non
     "",
     response_model=PaginatedStationsResponse,
     summary="List active verified fuel stations (Public)",
+    dependencies=[Depends(rate_limit_dependency("public_map", lambda: settings.rate_limit_public_map_per_min))],
 )
 def list_stations(
+    response: Response,
     limit: int = Query(default=100, ge=1, le=MAX_LIMIT),
     offset: int = Query(default=0, ge=0),
     bbox: str | None = Query(default=None, description="Optional 'min_lat,min_lng,max_lat,max_lng'"),
     db: Session = Depends(get_db),
 ):
     parsed_bbox = _parse_bbox(bbox)
-    rows, total = query_stations_paginated(db, limit=limit, offset=offset, bbox=parsed_bbox)
-    now = datetime.now(timezone.utc)
-    return PaginatedStationsResponse(
-        items=[_to_station_response(st, lat, lng, now) for st, lat, lng in rows],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
+    response.headers["Cache-Control"] = "public, max-age=30"
+    cache_key = f"stations:list:{limit}:{offset}:{bbox or 'all'}"
+
+    def _load():
+        rows, total = query_stations_paginated(db, limit=limit, offset=offset, bbox=parsed_bbox)
+        now = datetime.now(timezone.utc)
+        return PaginatedStationsResponse(
+            items=[_to_station_response(st, lat, lng, now) for st, lat, lng in rows],
+            total=total,
+            limit=limit,
+            offset=offset,
+        )
+
+    return public_cache.get_or_set(cache_key, settings.cache_availability_ttl_seconds, _load)
 
 
 @router.get(
     "/nearby",
     response_model=list[StationResponse],
     summary="Find nearby verified fuel stations sorted by distance (Public)",
+    dependencies=[Depends(rate_limit_dependency("nearby_search", lambda: settings.rate_limit_nearby_per_min))],
 )
 def nearby_stations(
+    response: Response,
     lat: float = Query(..., ge=-90, le=90),
     lng: float = Query(..., ge=-180, le=180),
     radius_meters: float = Query(default=5000.0, ge=100.0, le=MAX_RADIUS_METERS),
@@ -144,11 +161,17 @@ def nearby_stations(
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    rows = query_nearby_stations(
-        db, lat=lat, lng=lng, radius_meters=radius_meters, limit=limit, offset=offset
-    )
-    now = datetime.now(timezone.utc)
-    return [_to_station_response(st, st_lat, st_lng, now, dist) for st, st_lat, st_lng, dist in rows]
+    response.headers["Cache-Control"] = "public, max-age=30"
+    cache_key = f"stations:nearby:{round(lat, 3)}:{round(lng, 3)}:{int(radius_meters)}:{limit}:{offset}"
+
+    def _load():
+        rows = query_nearby_stations(
+            db, lat=lat, lng=lng, radius_meters=radius_meters, limit=limit, offset=offset
+        )
+        now = datetime.now(timezone.utc)
+        return [_to_station_response(st, st_lat, st_lng, now, dist) for st, st_lat, st_lng, dist in rows]
+
+    return public_cache.get_or_set(cache_key, settings.cache_availability_ttl_seconds, _load)
 
 
 @router.get(
@@ -173,19 +196,26 @@ def nearby_pending_stations(
     "/{station_id}",
     response_model=StationResponse,
     summary="Get active verified fuel station details (Public)",
+    dependencies=[Depends(rate_limit_dependency("station_detail", lambda: settings.rate_limit_station_detail_per_min))],
 )
-def get_station(station_id: str, db: Session = Depends(get_db)):
+def get_station(station_id: str, response: Response, db: Session = Depends(get_db)):
     try:
         st_uuid = uuid.UUID(station_id)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid station UUID.")
 
-    result = query_station_by_id(db, st_uuid)
-    if result is None:
-        raise HTTPException(status_code=404, detail="Station not found.")
+    response.headers["Cache-Control"] = "public, max-age=30"
 
-    st, lat, lng = result
-    return _to_station_response(st, lat, lng, datetime.now(timezone.utc))
+    def _load():
+        result = query_station_by_id(db, st_uuid)
+        if result is None:
+            raise HTTPException(status_code=404, detail="Station not found.")
+        st, lat, lng = result
+        return _to_station_response(st, lat, lng, datetime.now(timezone.utc))
+
+    return public_cache.get_or_set(
+        f"stations:detail:{st_uuid}", settings.cache_station_detail_ttl_seconds, _load
+    )
 
 
 @router.post(
@@ -193,10 +223,11 @@ def get_station(station_id: str, db: Session = Depends(get_db)):
     response_model=StationSubmissionResponse,
     status_code=201,
     summary="Submit a missing fuel station (Auth required)",
+    dependencies=[Depends(write_rate_limit("station_submit"))],
 )
 def submit_station(
     payload: StationCreateDTO,
-    profile: Profile = Depends(require_registered_user),
+    profile: Profile = Depends(require_trusted_user(settings.min_trust_for_station_submit)),
     db: Session = Depends(get_db),
 ):
     enforce_station_submit_limit(db, profile.id)
@@ -263,6 +294,7 @@ def submit_station(
     "/{station_id}/confirm",
     response_model=StationConfirmationResponse,
     summary="Confirm or reject a pending station (Auth + GPS proximity required)",
+    dependencies=[Depends(write_rate_limit("station_confirm"))],
 )
 def confirm_pending_station(
     station_id: str,
@@ -280,6 +312,84 @@ def confirm_pending_station(
         station_id=st_uuid,
         profile=profile,
         decision=payload.decision,
+        user_lat=payload.user_lat,
+        user_lng=payload.user_lng,
+        gps_accuracy_meters=payload.gps_accuracy_meters,
+    )
+
+
+@router.post(
+    "/{station_id}/reports",
+    status_code=201,
+    summary="Submit a fuel availability or queue report for a station (Auth required)",
+    dependencies=[Depends(write_rate_limit("fuel_report"))],
+)
+def submit_station_report(
+    station_id: str,
+    payload: StationReportCreate,
+    profile: Profile = Depends(require_trusted_user(settings.min_trust_for_report)),
+    db: Session = Depends(get_db),
+):
+    try:
+        st_uuid = uuid.UUID(station_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid station UUID.")
+
+    return submit_fuel_report_service(
+        db=db,
+        station_id=st_uuid,
+        profile=profile,
+        fuel_code=payload.fuel_code,
+        availability=payload.availability,
+        queue_status=payload.queue_status,
+        queue_length=payload.queue_length,
+        waiting_minutes=payload.waiting_minutes,
+        user_lat=payload.user_lat,
+        user_lng=payload.user_lng,
+        gps_accuracy_meters=payload.gps_accuracy_meters,
+    )
+
+
+@router.get(
+    "/{station_id}/status",
+    summary="Get aggregated fuel availability and queue status for a station (Public)",
+    dependencies=[Depends(rate_limit_dependency("station_detail", lambda: settings.rate_limit_station_detail_per_min))],
+)
+def get_station_status(station_id: str, response: Response, db: Session = Depends(get_db)):
+    try:
+        st_uuid = uuid.UUID(station_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid station UUID.")
+    response.headers["Cache-Control"] = "public, max-age=30"
+    return public_cache.get_or_set(
+        f"stations:status:{st_uuid}",
+        settings.cache_availability_ttl_seconds,
+        lambda: get_station_status_service(db, st_uuid),
+    )
+
+
+@router.post(
+    "/{station_id}/confirm-report",
+    status_code=201,
+    summary="Confirm an existing reported fuel status at a station (Auth required)",
+    dependencies=[Depends(write_rate_limit("fuel_report"))],
+)
+def confirm_station_report(
+    station_id: str,
+    payload: ConfirmReportCreate,
+    profile: Profile = Depends(require_trusted_user(settings.min_trust_for_report)),
+    db: Session = Depends(get_db),
+):
+    try:
+        st_uuid = uuid.UUID(station_id)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid station UUID.")
+
+    return confirm_existing_report_service(
+        db=db,
+        station_id=st_uuid,
+        profile=profile,
+        fuel_code=payload.fuel_code,
         user_lat=payload.user_lat,
         user_lng=payload.user_lng,
         gps_accuracy_meters=payload.gps_accuracy_meters,

@@ -1,7 +1,17 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import type { AddisHub, FuelType, LiveCityDoc, PendingStation, ReportStatus, Station } from "@/lib/types";
+import type {
+  AddisHub,
+  FuelType,
+  LiveCityDoc,
+  PendingStation,
+  QueueCondition,
+  ReportStatus,
+  ReportSubmissionInput,
+  Station,
+  StationFuelMeta,
+} from "@/lib/types";
 import { ADDIS_CENTER } from "@/lib/geo";
 import { getDemoLiveDoc, getDemoPendingStations } from "@/lib/demo-data";
 import { isFirebaseConfigured, loadFirebase } from "@/lib/firebase-config";
@@ -39,9 +49,12 @@ interface FuelContextValue {
   stationsError: string | null;
   reloadStations: () => Promise<void>;
   liveDoc: LiveCityDoc;
+  fuelMeta: Record<string, Partial<Record<FuelType, StationFuelMeta>>>;
   /** User-added stations still waiting for confirmations. */
   pendingStations: PendingStation[];
   userLocation: { lat: number; lng: number };
+  locationSource: "gps" | "hub" | "default";
+  locationAccuracy: number | null;
   locationDenied: boolean;
   locationError: string | null;
   activeHub: AddisHub | null;
@@ -51,7 +64,12 @@ interface FuelContextValue {
   isRefreshing: boolean;
   refreshLive: () => Promise<void>;
   /** Throws an Error with a user-friendly message on failure. */
-  reportStatus: (stationId: string, fuelType: FuelType, status: ReportStatus) => Promise<void>;
+  reportStatus: (
+    stationId: string,
+    fuelType: FuelType,
+    statusOrPayload: ReportStatus | ReportSubmissionInput
+  ) => Promise<void>;
+  confirmFuelReport: (stationId: string, fuelType: FuelType) => Promise<void>;
   addStation: (input: {
     name: string;
     brand: string;
@@ -75,8 +93,13 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
   const [stationsLoading, setStationsLoading] = useState(true);
   const [stationsError, setStationsError] = useState<string | null>(null);
   const [liveDoc, setLiveDoc] = useState<LiveCityDoc>({});
+  const [fuelMeta, setFuelMeta] = useState<
+    Record<string, Partial<Record<FuelType, StationFuelMeta>>>
+  >({});
   const [allPending, setAllPending] = useState<PendingStation[]>([]);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationSource, setLocationSource] = useState<"gps" | "hub" | "default">("default");
+  const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [locationDenied, setLocationDenied] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [activeHub, setActiveHub] = useState<AddisHub | null>(null);
@@ -102,7 +125,6 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
           brand: string | null;
           lat: number;
           lng: number;
-          added_by: string | null;
           verification_status: string;
           confirmations: number;
           created_at: string;
@@ -116,7 +138,7 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
         brand: r.brand || "Unknown",
         lat: r.lat,
         lng: r.lng,
-        addedBy: r.added_by || "",
+        addedBy: "", // not exposed by the public API; the backend blocks self-confirmation
         confirmedBy: Array.from({ length: r.confirmations }, (_, i) => `voter_${i}`),
         flaggedBy: [],
         approved: r.verification_status === "verified",
@@ -141,6 +163,8 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+          setLocationSource("gps");
+          setLocationAccuracy(Math.round(pos.coords.accuracy));
           setActiveHub(null);
           setLocationDenied(false);
           setLocationError(null);
@@ -167,8 +191,19 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
   const loadStationsFromApi = useCallback(async () => {
     setStationsLoading(true);
     setStationsError(null);
+    if (typeof window !== "undefined") {
+      try {
+        const cachedRaw = localStorage.getItem("addis_fuel_stations_cache_v1");
+        if (cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as Station[];
+          if (cached.length) setBaseStations((prev) => (prev.length ? prev : cached));
+        }
+      } catch {
+        // ignore cache read errors
+      }
+    }
     try {
-      const res = await apiFetch<{
+      type StationsPage = {
         items: Array<{
           id: string;
           name: string | null;
@@ -180,11 +215,27 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
             fuel_code: string;
             availability: string;
             queue_status: string;
+            queue_length?: number | null;
+            waiting_minutes?: number | null;
+            confidence_score?: number | null;
+            has_conflicting_reports?: boolean;
             last_reported_at?: string | null;
             queue_updated_at?: string | null;
           }>;
         }>;
-      }>("/api/stations?limit=200");
+      } & { total?: number };
+      // The API caps a page at 200 stations, so keep paging until every station is loaded
+      const PAGE_SIZE = 200;
+      const first = await apiFetch<StationsPage>(`/api/stations?limit=${PAGE_SIZE}&offset=0`);
+      // Copy before appending: apiFetch shares one response object between identical concurrent GETs
+      const allItems = [...first.items];
+      const total = first.total ?? first.items.length;
+      for (let offset = PAGE_SIZE; offset < total && offset < 5000; offset += PAGE_SIZE) {
+        const page = await apiFetch<StationsPage>(`/api/stations?limit=${PAGE_SIZE}&offset=${offset}`);
+        if (!page.items.length) break;
+        allItems.push(...page.items);
+      }
+      const res = { items: allItems };
 
       const mapped: Station[] = res.items.map((s) => ({
         id: s.id,
@@ -196,6 +247,7 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
       }));
 
       const nextLive: LiveCityDoc = {};
+      const nextMeta: Record<string, Partial<Record<FuelType, StationFuelMeta>>> = {};
       const fallbackIso = new Date().toISOString();
       for (const s of res.items) {
         if (!s.fuels?.length) continue;
@@ -203,14 +255,30 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
           const feFuel: FuelType | null =
             f.fuel_code === "petrol" ? "benzine" : f.fuel_code === "diesel" ? "nafta" : null;
           if (!feFuel) continue;
+
+          if (!nextMeta[s.id]) nextMeta[s.id] = {};
+          nextMeta[s.id][feFuel] = {
+            availability:
+              f.availability === "available" || f.availability === "unavailable"
+                ? f.availability
+                : "unknown",
+            queueStatus: (["none", "short", "medium", "long"].includes(f.queue_status)
+              ? f.queue_status
+              : "unknown") as QueueCondition,
+            queueLength: f.queue_length ?? null,
+            waitingMinutes: f.waiting_minutes ?? null,
+            confidenceScore: f.confidence_score ?? null,
+            hasConflictingReports: Boolean(f.has_conflicting_reports),
+            lastReportedAt: f.last_reported_at ?? null,
+            queueUpdatedAt: f.queue_updated_at ?? null,
+          };
+
+          // Marker color rule: Green=Available (no long queue), Orange=Available+Long queue, Red=Unavailable, Gray=Unknown/Expired
           let code: "a" | "q" | "e" | null = null;
           if (f.availability === "unavailable") {
             code = "e";
           } else if (f.availability === "available") {
-            code =
-              f.queue_status === "short" || f.queue_status === "medium" || f.queue_status === "long"
-                ? "q"
-                : "a";
+            code = f.queue_status === "long" ? "q" : "a";
           }
           if (!code) continue;
           if (!nextLive[s.id]) nextLive[s.id] = {};
@@ -221,7 +289,15 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
 
       setBaseStations(mapped);
       setLiveDoc(nextLive);
+      setFuelMeta(nextMeta);
       setLastUpdatedIso(fallbackIso);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("addis_fuel_stations_cache_v1", JSON.stringify(mapped));
+        } catch {
+          // ignore storage quota errors
+        }
+      }
     } catch (err) {
       setStationsError(
         err instanceof Error ? err.message : "Could not load stations from API."
@@ -315,7 +391,10 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
       setTick((t) => t + 1);
     }, 30_000);
     const liveId = setInterval(() => {
-      if (document.visibilityState === "visible") fetchLive().catch(() => {});
+      const isOnline = typeof navigator === "undefined" || navigator.onLine !== false;
+      if (document.visibilityState === "visible" && isOnline) {
+        fetchLive().catch(() => {});
+      }
     }, LIVE_REFRESH_MS);
     return () => {
       clearInterval(id);
@@ -326,6 +405,8 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
   const selectHub = useCallback((hub: AddisHub) => {
     setActiveHub(hub);
     setUserLocation({ lat: hub.lat, lng: hub.lng });
+    setLocationSource("hub");
+    setLocationAccuracy(null);
     setLocationDenied(false);
   }, []);
 
@@ -343,65 +424,114 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
 
   const pendingStations = useMemo(() => allPending.filter((p) => !isPendingLive(p)), [allPending]);
 
-  const reportStatus = useCallback(
-    async (stationId: string, fuelType: FuelType, status: ReportStatus) => {
-      let coords = locationRef.current ?? ADDIS_CENTER;
-      if (typeof navigator !== "undefined" && "geolocation" in navigator) {
-        try {
-          const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 8000,
-              maximumAge: 15000,
-            })
-          );
-          coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        } catch {
-          // Fall back to current locationRef if GPS prompt is dismissed or times out
-        }
+  const _resolveCoordsForReport = async (): Promise<{
+    lat: number;
+    lng: number;
+    accuracy: number | null;
+  }> => {
+    let coords = locationRef.current ?? ADDIS_CENTER;
+    let accuracy: number | null = null;
+    if (typeof navigator !== "undefined" && "geolocation" in navigator) {
+      try {
+        const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 8000,
+            maximumAge: 15000,
+          })
+        );
+        coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        accuracy = pos.coords.accuracy;
+      } catch {
+        // Fall back to current locationRef if GPS prompt is dismissed or times out
       }
+    }
+    return { ...coords, accuracy };
+  };
 
+  const reportStatus = useCallback(
+    async (
+      stationId: string,
+      fuelType: FuelType,
+      statusOrPayload: ReportStatus | ReportSubmissionInput
+    ) => {
+      const coords = await _resolveCoordsForReport();
       const fuelCode = fuelType === "benzine" ? "petrol" : "diesel";
-      const availability = status === "empty" ? "unavailable" : "available";
-      const queueStatus = status === "queue" ? "medium" : "none";
+
+      const payloadBody =
+        typeof statusOrPayload === "string"
+          ? {
+              fuel_code: fuelCode,
+              availability: statusOrPayload === "empty" ? "unavailable" : "available",
+              queue_status: statusOrPayload === "queue" ? "medium" : "none",
+              user_lat: coords.lat,
+              user_lng: coords.lng,
+              ...(coords.accuracy != null ? { gps_accuracy_meters: coords.accuracy } : {}),
+            }
+          : {
+              fuel_code: fuelCode,
+              availability: statusOrPayload.availability ?? null,
+              queue_status: statusOrPayload.queueStatus ?? null,
+              queue_length: statusOrPayload.queueLength ?? null,
+              waiting_minutes: statusOrPayload.waitingMinutes ?? null,
+              user_lat: coords.lat,
+              user_lng: coords.lng,
+              ...(coords.accuracy != null ? { gps_accuracy_meters: coords.accuracy } : {}),
+            };
 
       const res = await apiFetch<{
         current_status: string;
         queue_status: string;
         created_at: string;
-      }>("/api/reports", {
+      }>(`/api/stations/${stationId}/reports`, {
         method: "POST",
         requireAuth: true,
-        body: JSON.stringify({
-          station_id: stationId,
-          fuel_code: fuelCode,
-          availability,
-          queue_status: queueStatus,
-          user_lat: coords.lat,
-          user_lng: coords.lng,
-        }),
+        body: JSON.stringify(payloadBody),
       });
 
-      const code: "a" | "q" | "e" =
+      const code: "a" | "q" | "e" | null =
         res.current_status === "unavailable"
           ? "e"
-          : res.queue_status === "short" ||
-              res.queue_status === "medium" ||
-              res.queue_status === "long"
-            ? "q"
-            : "a";
+          : res.current_status === "available"
+            ? res.queue_status === "long"
+              ? "q"
+              : "a"
+            : null;
 
-      setLiveDoc((prev) => ({
-        ...prev,
-        [stationId]: {
-          ...prev[stationId],
-          [fuelType]: [{ s: code, t: res.created_at || new Date().toISOString(), u: uid }],
-        },
-      }));
+      if (code) {
+        setLiveDoc((prev) => ({
+          ...prev,
+          [stationId]: {
+            ...prev[stationId],
+            [fuelType]: [{ s: code, t: res.created_at || new Date().toISOString(), u: uid }],
+          },
+        }));
+      }
       setLastUpdatedIso(new Date().toISOString());
       await loadStationsFromApi();
     },
     [uid, loadStationsFromApi]
+  );
+
+  const confirmFuelReport = useCallback(
+    async (stationId: string, fuelType: FuelType) => {
+      const coords = await _resolveCoordsForReport();
+      const fuelCode = fuelType === "benzine" ? "petrol" : "diesel";
+
+      await apiFetch(`/api/stations/${stationId}/confirm-report`, {
+        method: "POST",
+        requireAuth: true,
+        body: JSON.stringify({
+          fuel_code: fuelCode,
+          user_lat: coords.lat,
+          user_lng: coords.lng,
+          ...(coords.accuracy != null ? { gps_accuracy_meters: coords.accuracy } : {}),
+        }),
+      });
+      setLastUpdatedIso(new Date().toISOString());
+      await loadStationsFromApi();
+    },
+    [loadStationsFromApi]
   );
 
   const addStation = useCallback(
@@ -545,8 +675,11 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
         stationsError,
         reloadStations: loadStationsFromApi,
         liveDoc,
+        fuelMeta,
         pendingStations,
         userLocation: userLocation ?? ADDIS_CENTER,
+        locationSource,
+        locationAccuracy,
         locationDenied,
         locationError,
         activeHub,
@@ -556,6 +689,7 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
         isRefreshing,
         refreshLive,
         reportStatus,
+        confirmFuelReport,
         addStation,
         confirmPending,
         flagPending,

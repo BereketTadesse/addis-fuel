@@ -16,6 +16,8 @@ from app.models import (
     StationFuel,
     StationOsmLink,
     SyncLog,
+    TrustScoreEvent,
+    AuditLog,
 )
 
 
@@ -41,6 +43,8 @@ def test_all_nine_tables_registered():
         "station_osm_links",
         "sync_logs",
         "duplicate_candidates",
+        "trust_score_events",
+        "audit_logs",
     }
     assert public_tables == expected
 
@@ -95,11 +99,12 @@ def test_fuel_report_observation_check_and_indexes():
 
     indexes = _index_names(FuelReport)
     assert {
-        "ix_fuel_reports_station_fuel_id",
-        "ix_fuel_reports_user_id",
+        "ix_fuel_reports_user_created_at",
         "ix_fuel_reports_created_at",
         "ix_fuel_reports_station_fuel_created_at",
     }.issubset(indexes)
+    # Single-column indexes covered by the composites above were dropped in migration 0007
+    assert not {"ix_fuel_reports_station_fuel_id", "ix_fuel_reports_user_id"} & indexes
 
 
 def test_station_confirmation_and_osm_link_uniqueness():

@@ -1,9 +1,13 @@
+import logging
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
-from sqlalchemy import Column, Engine, MetaData, Table, create_engine
+from sqlalchemy import Column, Engine, MetaData, Table, create_engine, event
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from app.config import settings
+
+logger = logging.getLogger("addis_fuel.db")
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -40,15 +44,40 @@ def normalize_database_url(url: str) -> str:
     return url
 
 
+def _attach_slow_query_listener(engine: Engine) -> None:
+    @event.listens_for(engine, "before_cursor_execute")
+    def _before_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+        conn.info.setdefault("query_start_time", []).append(time.monotonic())
+
+    @event.listens_for(engine, "after_cursor_execute")
+    def _after_cursor_execute(conn, cursor, statement, parameters, context, executemany):
+        starts = conn.info.get("query_start_time")
+        if not starts:
+            return
+        elapsed_ms = (time.monotonic() - starts.pop()) * 1000.0
+        if elapsed_ms >= settings.slow_query_threshold_ms:
+            snippet = " ".join(statement.split())[:160]
+            logger.warning("slow_query elapsed_ms=%.1f sql=%s", elapsed_ms, snippet)
+
+
 def init_db() -> None:
     global _engine, _SessionLocal
     if _engine is None and settings.database_url:
+        connect_args: dict = {"connect_timeout": settings.db_connect_timeout_seconds}
+        # Supabase Transaction Pooler (port 6543 / PgBouncer) does not support psycopg3 prepared statements
+        if settings.db_transaction_pooler or ":6543/" in settings.database_url:
+            connect_args["prepare_threshold"] = None
+
         _engine = create_engine(
             normalize_database_url(settings.database_url),
             pool_pre_ping=True,
-            pool_size=5,
-            max_overflow=5,
+            pool_size=settings.db_pool_size,
+            max_overflow=settings.db_max_overflow,
+            pool_timeout=settings.db_pool_timeout_seconds,
+            pool_recycle=settings.db_pool_recycle_seconds,
+            connect_args=connect_args,
         )
+        _attach_slow_query_listener(_engine)
         _SessionLocal = sessionmaker(bind=_engine, autoflush=False, autocommit=False)
 
 
@@ -66,6 +95,9 @@ def get_db() -> Generator[Session, None, None]:
     db = _SessionLocal()
     try:
         yield db
+    except Exception:
+        db.rollback()
+        raise
     finally:
         db.close()
 

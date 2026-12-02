@@ -82,6 +82,33 @@ class DuplicateStatus(str, enum.Enum):
     DISMISSED = "dismissed"
 
 
+class ReportValidationStatus(str, enum.Enum):
+    PENDING = "pending"
+    CORROBORATED = "corroborated"
+    INVALIDATED = "invalidated"
+    INCONCLUSIVE = "inconclusive"
+
+
+class TrustEventReason(str, enum.Enum):
+    FUEL_REPORT_CORROBORATED = "fuel_report_corroborated"
+    QUEUE_REPORT_CORROBORATED = "queue_report_corroborated"
+    STATION_VERIFIED = "station_verified"
+    STATION_CONFIRMATION_VALIDATED = "station_confirmation_validated"
+    FALSE_REPORT = "false_report"
+    FAKE_STATION = "fake_station"
+    DELIBERATE_MANIPULATION = "deliberate_manipulation"
+    ADMIN_ADJUSTMENT = "admin_adjustment"
+    REWARD_REVERSAL = "reward_reversal"
+
+
+class TrustReferenceType(str, enum.Enum):
+    FUEL_REPORT = "fuel_report"
+    FUEL_STATION = "fuel_station"
+    STATION_CONFIRMATION = "station_confirmation"
+    MANUAL = "manual"
+    TRUST_SCORE_EVENT = "trust_score_event"
+
+
 def _pg_enum(enum_cls: type[enum.Enum], name: str) -> PgEnum:
     return PgEnum(
         *[m.value for m in enum_cls],
@@ -103,4 +130,7 @@ osm_element_type_enum = _pg_enum(OsmElementType, "osm_element_type_enum")
 sync_trigger_type_enum = _pg_enum(SyncTriggerType, "sync_trigger_type_enum")
 sync_status_enum = _pg_enum(SyncStatus, "sync_status_enum")
 duplicate_status_enum = _pg_enum(DuplicateStatus, "duplicate_status_enum")
+report_validation_status_enum = _pg_enum(ReportValidationStatus, "report_validation_status_enum")
+trust_event_reason_enum = _pg_enum(TrustEventReason, "trust_event_reason_enum")
+trust_reference_type_enum = _pg_enum(TrustReferenceType, "trust_reference_type_enum")
 

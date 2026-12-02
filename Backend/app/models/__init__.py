@@ -1,3 +1,4 @@
+from app.models.audit_log import AuditLog
 from app.models.base import Base, TimestampMixin
 from app.models.duplicate_candidate import DuplicateCandidate
 from app.models.enums import (
@@ -8,9 +9,12 @@ from app.models.enums import (
     QueueStatus,
     ReportAvailability,
     ReportQueueStatus,
+    ReportValidationStatus,
     StationSource,
     SyncStatus,
     SyncTriggerType,
+    TrustEventReason,
+    TrustReferenceType,
     UserRole,
     VerificationMethod,
     VerificationStatus,
@@ -23,6 +27,7 @@ from app.models.station_confirmation import StationConfirmation
 from app.models.station_fuel import StationFuel
 from app.models.station_osm_link import StationOsmLink
 from app.models.sync_log import SyncLog
+from app.models.trust_score_event import TrustScoreEvent
 
 __all__ = [
     "Base",
@@ -36,6 +41,8 @@ __all__ = [
     "StationOsmLink",
     "SyncLog",
     "DuplicateCandidate",
+    "TrustScoreEvent",
+    "AuditLog",
     "UserRole",
     "StationSource",
     "VerificationStatus",
@@ -44,10 +51,13 @@ __all__ = [
     "ReportAvailability",
     "QueueStatus",
     "ReportQueueStatus",
+    "ReportValidationStatus",
     "ConfirmationDecision",
     "OsmElementType",
     "SyncTriggerType",
     "SyncStatus",
     "DuplicateStatus",
+    "TrustEventReason",
+    "TrustReferenceType",
 ]
 

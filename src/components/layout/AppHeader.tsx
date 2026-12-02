@@ -12,6 +12,7 @@ const SUBTITLE_BY_PATH: Record<string, string> = {
   "/add": "Add Station",
   "/location": "Choose Area",
   "/admin": "Admin",
+  "/profile": "My Reputation",
 };
 
 export function AppHeader() {
@@ -70,14 +71,23 @@ export function AppHeader() {
             </Link>
 
             {mounted && isAuthenticated ? (
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="min-h-[36px] px-2.5 rounded-full bg-white border border-[#CBD5E1] text-[#00173B] text-[11px] font-bold truncate max-w-[110px]"
-                title={`Signed in as ${profile?.display_name || user?.email || "Driver"} — click to sign out`}
-              >
-                Sign out
-              </button>
+              <div className="flex items-center gap-1.5">
+                <Link
+                  href="/profile"
+                  className="min-h-[36px] px-2.5 rounded-full bg-[#E2E7FF] text-[#00173B] text-[11px] font-bold flex items-center whitespace-nowrap"
+                  title="View your trust score and reputation"
+                >
+                  ★ {(profile?.trust_score ?? 0.5).toFixed(2)}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => signOut()}
+                  className="min-h-[36px] px-2.5 rounded-full bg-white border border-[#CBD5E1] text-[#00173B] text-[11px] font-bold truncate max-w-[90px]"
+                  title={`Signed in as ${profile?.display_name || user?.email || "Driver"} — click to sign out`}
+                >
+                  Sign out
+                </button>
+              </div>
             ) : (
               <Link
                 href="/auth"

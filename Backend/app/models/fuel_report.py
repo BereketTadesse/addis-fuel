@@ -5,6 +5,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -14,7 +15,12 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import Base
-from app.models.enums import report_availability_enum, report_queue_status_enum
+from app.models.enums import (
+    ReportValidationStatus,
+    report_availability_enum,
+    report_queue_status_enum,
+    report_validation_status_enum,
+)
 
 if TYPE_CHECKING:
     from app.models.profile import Profile
@@ -33,8 +39,7 @@ class FuelReport(Base):
         CheckConstraint(
             "waiting_minutes IS NULL OR waiting_minutes >= 0", name="waiting_minutes_nonnegative"
         ),
-        Index("ix_fuel_reports_station_fuel_id", "station_fuel_id"),
-        Index("ix_fuel_reports_user_id", "user_id"),
+        Index("ix_fuel_reports_user_created_at", "user_id", "created_at"),
         Index("ix_fuel_reports_created_at", "created_at"),
         Index("ix_fuel_reports_station_fuel_created_at", "station_fuel_id", "created_at"),
     )
@@ -64,6 +69,34 @@ class FuelReport(Base):
         nullable=False,
         default=True,
         server_default=text("true"),
+    )
+    validation_status: Mapped[str] = mapped_column(
+        report_validation_status_enum,
+        nullable=False,
+        default=ReportValidationStatus.PENDING.value,
+        server_default=text("'pending'"),
+    )
+    queue_validation_status: Mapped[str] = mapped_column(
+        report_validation_status_enum,
+        nullable=False,
+        default=ReportValidationStatus.PENDING.value,
+        server_default=text("'pending'"),
+    )
+    evaluated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    trust_score_at_submission: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+        default=0.5,
+        server_default=text("0.5"),
+    )
+    is_confirmation: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),

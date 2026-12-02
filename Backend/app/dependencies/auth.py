@@ -1,3 +1,4 @@
+import hmac
 from fastapi import Depends, Header, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
@@ -38,7 +39,9 @@ def require_admin(
     db: Session = Depends(get_db),
 ) -> Profile | None:
     """Requires an admin profile (role='admin') or valid X-Admin-Key for scheduled/CLI ops."""
-    if settings.admin_api_key and x_admin_key == settings.admin_api_key:
+    if settings.admin_api_key and x_admin_key and hmac.compare_digest(
+        x_admin_key.encode(), settings.admin_api_key.encode()
+    ):
         return None
     if credentials and credentials.credentials:
         claims = verify_supabase_jwt(credentials.credentials)
@@ -46,6 +49,11 @@ def require_admin(
         if profile.is_banned:
             raise HTTPException(status_code=403, detail="This account has been banned.")
         if profile.role == UserRole.ADMIN.value:
+            if settings.admin_require_mfa and claims.get("aal") != "aal2":
+                raise HTTPException(
+                    status_code=403,
+                    detail="Administrator MFA verification (aal2) required.",
+                )
             return profile
     raise HTTPException(status_code=403, detail="Administrator privileges required.")
 

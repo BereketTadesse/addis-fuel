@@ -42,4 +42,3 @@ class ProfileUpdateDTO(BaseModel):
         if not ETHIOPIAN_PHONE_RE.match(cleaned):
             raise ValueError("Phone number must be a valid Ethiopian number (+2519XXXXXXXX or +2517XXXXXXXX).")
         return cleaned
-

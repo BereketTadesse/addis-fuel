@@ -2,13 +2,24 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useFuel } from "@/components/FuelProvider";
 import { useAuth } from "@/components/AuthProvider";
 import { LeafletMap } from "@/components/map/LeafletMap";
 import { StationQuickCard } from "@/components/station/StationQuickCard";
-import { StationDetailSheet } from "@/components/station/StationDetailSheet";
-import { ReportStatusModal } from "@/components/station/ReportStatusModal";
-import { PendingVerificationSheet } from "@/components/station/PendingVerificationSheet";
+
+const StationDetailSheet = dynamic(
+  () => import("@/components/station/StationDetailSheet").then((m) => m.StationDetailSheet),
+  { ssr: false }
+);
+const ReportStatusModal = dynamic(
+  () => import("@/components/station/ReportStatusModal").then((m) => m.ReportStatusModal),
+  { ssr: false }
+);
+const PendingVerificationSheet = dynamic(
+  () => import("@/components/station/PendingVerificationSheet").then((m) => m.PendingVerificationSheet),
+  { ssr: false }
+);
 import { stationStatus } from "@/lib/status";
 import {
   haversineMeters,

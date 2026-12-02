@@ -72,3 +72,23 @@ export interface AdminReportRow {
   createdAt: string;
 }
 
+export type QueueCondition = "none" | "short" | "medium" | "long" | "unknown";
+
+export interface StationFuelMeta {
+  availability: "available" | "unavailable" | "unknown";
+  queueStatus: QueueCondition;
+  queueLength: number | null;
+  waitingMinutes: number | null;
+  confidenceScore: number | null;
+  hasConflictingReports: boolean;
+  lastReportedAt: string | null;
+  queueUpdatedAt: string | null;
+}
+
+export interface ReportSubmissionInput {
+  availability?: "available" | "unavailable" | null;
+  queueStatus?: "none" | "short" | "medium" | "long" | null;
+  queueLength?: number | null;
+  waitingMinutes?: number | null;
+}
+

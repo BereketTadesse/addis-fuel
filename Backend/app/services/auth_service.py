@@ -1,3 +1,4 @@
+import logging
 import uuid
 from functools import lru_cache
 import jwt
@@ -9,6 +10,8 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import Profile, UserRole
 from app.schemas.auth import ProfileResponse, ProfileUpdateDTO
+
+logger = logging.getLogger("addis_fuel.auth")
 
 ASYMMETRIC_ALGS = {"RS256", "RS384", "RS512", "ES256", "ES384", "ES512", "EdDSA"}
 
@@ -24,7 +27,17 @@ def _expected_issuer() -> str | None:
     return None
 
 
-def verify_supabase_jwt(token: str) -> dict:
+def verify_supabase_jwt(token: str, *, log_failures: bool = True) -> dict:
+    """Validate a Supabase JWT; failed attempts are logged without the token or its claims."""
+    try:
+        return _verify_supabase_jwt(token)
+    except HTTPException as exc:
+        if log_failures:
+            logger.warning("auth_failed status=%s reason=%s", exc.status_code, exc.detail)
+        raise
+
+
+def _verify_supabase_jwt(token: str) -> dict:
     """Validate a Supabase JWT via JWKS (asymmetric) or SUPABASE_JWT_SECRET (HS256)."""
     try:
         header = jwt.get_unverified_header(token)

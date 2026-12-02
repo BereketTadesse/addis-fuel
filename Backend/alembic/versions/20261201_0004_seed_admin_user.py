@@ -1,4 +1,4 @@
-"""Seed or promote admin user berekettade7@gmail.com.
+"""Seed or promote the admin user named by ADMIN_SEED_EMAIL / ADMIN_SEED_PASSWORD.
 
 Revision ID: 20261201_0004
 Revises: 20261201_0003
@@ -14,15 +14,27 @@ down_revision: Union[str, Sequence[str], None] = "20261201_0003"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-ADMIN_EMAIL = "berekettade7@gmail.com"
-DEFAULT_ADMIN_PASSWORD = os.environ.get("ADMIN_SEED_PASSWORD", "AddisAdmin#2026!")
+
+
+def _require_env(name: str) -> str:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        raise RuntimeError(
+            f"{name} must be set to run this migration (no default is provided on purpose)."
+        )
+    return value
 
 
 def upgrade() -> None:
+    admin_email = _require_env("ADMIN_SEED_EMAIL")
+    admin_password = _require_env("ADMIN_SEED_PASSWORD")
+    if len(admin_password) < 12:
+        raise RuntimeError("ADMIN_SEED_PASSWORD must be at least 12 characters.")
+
     bind = op.get_bind()
     bind.execute(
         sa.text("SELECT set_config('app.admin_email', :email, true), set_config('app.admin_pw', :pw, true)"),
-        {"email": ADMIN_EMAIL, "pw": DEFAULT_ADMIN_PASSWORD},
+        {"email": admin_email, "pw": admin_password},
     )
     bind.execute(
         sa.text(
@@ -137,5 +149,5 @@ def downgrade() -> None:
             WHERE p.id = u.id AND u.email = :admin_email;
             """
         ),
-        {"admin_email": ADMIN_EMAIL},
+        {"admin_email": _require_env("ADMIN_SEED_EMAIL")},
     )

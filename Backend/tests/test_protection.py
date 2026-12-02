@@ -10,11 +10,10 @@ from fastapi import HTTPException
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from app.config import settings
-from app.dependencies.auth import verify_supabase_jwt
+from app.dependencies.auth import require_trusted_user, verify_supabase_jwt
 from app.models import Profile
 from app.services.protection import (
-    require_trust,
-    validate_confirmation_gps,
+    validate_gps_accuracy,
     validate_report_proximity,
 )
 
@@ -76,10 +75,11 @@ def test_jwt_rejects_anonymous_and_expired_tokens(monkeypatch):
     assert claims["is_anonymous"] is False
 
 
-def test_trust_gate_and_gps_proximity():
+def test_trust_gate_and_gps_proximity(monkeypatch):
+    monkeypatch.setattr(settings, "report_max_distance_meters", 300.0)
     low_profile = Profile(id=uuid.uuid4(), trust_score=0.1, role="driver", is_banned=False)
     with pytest.raises(HTTPException) as exc:
-        require_trust(low_profile, settings.min_trust_for_report, "reporting")
+        require_trusted_user(settings.min_trust_for_report)(profile=low_profile)
     assert exc.value.status_code == 403
 
     # Report proximity (>500m rejected)
@@ -87,12 +87,19 @@ def test_trust_gate_and_gps_proximity():
         validate_report_proximity(9.0108, 38.7613, 9.0300, 38.7800)
     assert exc2.value.status_code == 403
 
-    # Confirmation GPS accuracy (>50m rejected) & distance (>100m rejected)
+    # Confirmation GPS accuracy (>50m rejected); distance is checked in PostGIS by the service
     with pytest.raises(HTTPException) as exc3:
-        validate_confirmation_gps(9.0108, 38.7613, 9.0108, 38.7613, 80.0)
+        validate_gps_accuracy(80.0)
     assert exc3.value.status_code == 422
+    validate_gps_accuracy(15.0)
 
-    with pytest.raises(HTTPException) as exc4:
-        validate_confirmation_gps(9.0108, 38.7613, 9.0150, 38.7650, 15.0)
-    assert exc4.value.status_code == 403
+
+def test_station_submit_requires_trust(monkeypatch):
+    low_profile = Profile(id=uuid.uuid4(), trust_score=0.1, role="driver", is_banned=False)
+    with pytest.raises(HTTPException) as exc:
+        require_trusted_user(settings.min_trust_for_station_submit)(profile=low_profile)
+    assert exc.value.status_code == 403
+
+    ok_profile = Profile(id=uuid.uuid4(), trust_score=0.5, role="driver", is_banned=False)
+    assert require_trusted_user(settings.min_trust_for_station_submit)(profile=ok_profile) is ok_profile
 

@@ -13,6 +13,8 @@ from app.models import (
     VerificationMethod,
     VerificationStatus,
 )
+from app.services.reputation_service import reward_verified_station
+from app.services.protection import validate_gps_accuracy
 
 
 def get_nearby_pending_stations(
@@ -76,7 +78,6 @@ def get_nearby_pending_stations(
             "address": st.address,
             "lat": float(st_lat),
             "lng": float(st_lng),
-            "added_by": str(st.added_by) if st.added_by else None,
             "verification_status": st.verification_status,
             "distance_meters": round(float(dist), 1),
             "confirmations": int(confirms),
@@ -97,14 +98,7 @@ def submit_station_confirmation(
     gps_accuracy_meters: float,
 ) -> dict:
     """Transactionally validate GPS accuracy & PostGIS distance, record vote, and update verification state."""
-    if gps_accuracy_meters > settings.confirm_max_gps_accuracy_meters:
-        raise HTTPException(
-            status_code=422,
-            detail=(
-                f"GPS accuracy ({round(gps_accuracy_meters)}m) is too low. "
-                f"Requires {int(settings.confirm_max_gps_accuracy_meters)}m or better."
-            ),
-        )
+    validate_gps_accuracy(gps_accuracy_meters)
 
     user_point = func.ST_GeogFromText(f"SRID=4326;POINT({user_lng} {user_lat})")
     dist_expr = func.ST_Distance(FuelStation.location, user_point).label("distance_meters")
@@ -180,6 +174,7 @@ def submit_station_confirmation(
             station.verification_method = VerificationMethod.COMMUNITY.value
             station.verified_by = profile.id
             station.verified_at = now
+            reward_verified_station(db, station, now=now)
 
     db.commit()
     return {

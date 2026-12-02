@@ -285,8 +285,9 @@ def test_duplicate_confirmation_by_same_user_rejected():
     assert exc.value.status_code == 409
 
 
-def test_gps_accuracy_and_proximity_validation():
+def test_gps_accuracy_and_proximity_validation(monkeypatch):
     """Scenario 9: GPS accuracy >50m returns 422 and PostGIS distance >100m returns 403."""
+    monkeypatch.setattr(settings, "confirm_max_distance_meters", 100.0)
     db = MagicMock()
     profile = Profile(id=uuid.uuid4(), role=UserRole.DRIVER.value, trust_score=5)
     station_id = uuid.uuid4()
@@ -357,7 +358,7 @@ def test_three_confirmations_verify_and_negative_flags_under_review():
 
 
 def test_admin_approve_and_reject_station(client, monkeypatch):
-    """Scenario 11: Admin PATCH /api/admin/stations/{id} approves or rejects a station."""
+    """Scenario 11: Admin approves or rejects a station via /approve and /reject; PATCH cannot change verification."""
     test_client, mock_db = client
     secret = "test-secret-for-unit-tests-only-123456"
     monkeypatch.setattr(settings, "supabase_jwt_secret", secret)
@@ -377,20 +378,28 @@ def test_admin_approve_and_reject_station(client, monkeypatch):
     mock_db.execute.return_value.first.return_value = (station, 9.01, 38.76)
 
     token = _make_jwt("test-secret-for-unit-tests-only-123456", str(admin_id))
-    resp = test_client.patch(
+    # PATCH no longer changes verification status: that must go through /approve or /reject
+    assert test_client.patch(
         f"/api/admin/stations/{station_id}",
         headers={"Authorization": f"Bearer {token}"},
-        json={"verification_status": "verified"},
+        json={"verification_status": "verified", "reason": "Looks right"},
+    ).status_code == 422
+    assert station.verification_status == VerificationStatus.PENDING.value
+
+    resp = test_client.post(
+        f"/api/admin/stations/{station_id}/approve",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"reason": "Checked on site"},
     )
     assert resp.status_code == 200
     assert station.verification_status == VerificationStatus.VERIFIED.value
     assert station.verification_method == VerificationMethod.ADMIN.value
     assert station.verified_by == admin_id
 
-    resp_rej = test_client.patch(
-        f"/api/admin/stations/{station_id}",
+    resp_rej = test_client.post(
+        f"/api/admin/stations/{station_id}/reject",
         headers={"Authorization": f"Bearer {token}"},
-        json={"verification_status": "rejected", "is_active": False},
+        json={"reason": "Station does not exist"},
     )
     assert resp_rej.status_code == 200
     assert station.verification_status == VerificationStatus.REJECTED.value

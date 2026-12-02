@@ -1,229 +1,197 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
 import { useFuel } from "@/components/FuelProvider";
-import { apiFetch } from "@/lib/api";
+import {
+  adminApi,
+  type AdminPendingStationRow,
+  type AdminReportRow,
+  type AdminStationRow,
+  type AdminUserRow,
+  type AuditLogRow,
+  type DashboardOverview,
+  type DuplicateCandidateRow,
+  type ReputationOverview,
+  type SyncLogRow,
+} from "@/lib/admin-api";
 import { formatRelativeAge } from "@/lib/status";
+
+type AdminTab =
+  | "overview"
+  | "stations"
+  | "pending"
+  | "users"
+  | "reports"
+  | "reputation"
+  | "duplicates"
+  | "sync"
+  | "audit";
+
+const TABS: Array<{ id: AdminTab; label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "stations", label: "Stations" },
+  { id: "pending", label: "Pending Verification" },
+  { id: "users", label: "Users" },
+  { id: "reports", label: "Fuel Reports" },
+  { id: "reputation", label: "Reputation" },
+  { id: "duplicates", label: "Duplicates" },
+  { id: "sync", label: "OSM Sync" },
+  { id: "audit", label: "Audit Logs" },
+];
 
 type Notice = { kind: "ok" | "error"; text: string };
 
-interface AdminPendingStation {
-  id: string;
-  name: string | null;
-  brand: string | null;
-  address: string | null;
-  lat: number;
-  lng: number;
-  added_by: string | null;
-  verification_status: string;
-  confirmations: number;
-  rejections: number;
-  created_at: string;
-}
-
-interface DuplicateCandidateRow {
-  id: string;
-  status: string;
-  distance_meters: number | null;
-  similarity_score: number | null;
-  existing_station: {
-    id: string;
-    name: string | null;
-    brand: string | null;
-    source: string;
-    verification_status: string;
-    lat: number;
-    lng: number;
-  };
-  candidate: {
-    candidate_station_id: string | null;
-    osm_id: number | null;
-    osm_type: string | null;
-    name: string | null;
-    brand: string | null;
-    source: string;
-    lat: number;
-    lng: number;
-  };
-  created_at: string;
-}
-
-interface SyncLogRow {
-  id: string;
-  trigger_type: string;
-  status: string;
-  started_at: string;
-  finished_at: string | null;
-  total_fetched: number;
-  total_inserted: number;
-  total_updated: number;
-  total_skipped: number;
-  duplicates_found: number;
-  error_message: string | null;
-}
-
-export default function AdminPage() {
-  const { user, profile, loading, isAuthenticated, promptLogin } = useAuth();
+export default function AdminDashboardPage() {
   const { refreshLive } = useFuel();
-
-  const [pending, setPending] = useState<AdminPendingStation[]>([]);
-  const [duplicates, setDuplicates] = useState<DuplicateCandidateRow[]>([]);
-  const [syncLogs, setSyncLogs] = useState<SyncLogRow[]>([]);
+  const [tab, setTab] = useState<AdminTab>("overview");
   const [notice, setNotice] = useState<Notice | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const isAdmin = isAuthenticated && profile?.role === "admin";
+  // Overview
+  const [days, setDays] = useState(7);
+  const [overview, setOverview] = useState<DashboardOverview | null>(null);
 
-  const load = useCallback(async () => {
-    if (!isAdmin) return;
-    const [pendingRows, dupRows, logRows] = await Promise.all([
-      apiFetch<AdminPendingStation[]>(
-        "/api/stations/pending?lat=9.0108&lng=38.7613&radius=25000&limit=100"
-      ),
-      apiFetch<DuplicateCandidateRow[]>("/api/admin/duplicates?status=pending&limit=50", {
-        requireAuth: true,
-      }),
-      apiFetch<SyncLogRow[]>("/api/admin/sync-logs?limit=15", {
-        requireAuth: true,
-      }),
-    ]);
+  // Stations
+  const [stSearch, setStSearch] = useState("");
+  const [stStatusFilter, setStStatusFilter] = useState("");
+  const [stPage, setStPage] = useState(0);
+  const [stations, setStations] = useState<AdminStationRow[]>([]);
+  const [stationsTotal, setStationsTotal] = useState(0);
+  const [previewStation, setPreviewStation] = useState<{ name: string; lat: number; lng: number } | null>(null);
 
-    setPending(
-      (pendingRows ?? []).sort(
-        (a, b) => b.rejections - a.rejections || b.created_at.localeCompare(a.created_at)
-      )
-    );
-    setDuplicates(dupRows ?? []);
-    setSyncLogs(logRows ?? []);
-  }, [isAdmin]);
+  // Pending Verification
+  const [pendingList, setPendingList] = useState<AdminPendingStationRow[]>([]);
 
-  useEffect(() => {
-    load().catch((err) =>
-      setNotice({
-        kind: "error",
-        text: err instanceof Error ? err.message : "Could not load admin data.",
-      })
-    );
-  }, [load]);
+  // Users
+  const [userSearch, setUserSearch] = useState("");
+  const [userPage, setUserPage] = useState(0);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [usersTotal, setUsersTotal] = useState(0);
 
-  const act = async (id: string, action: () => Promise<void>, success: string) => {
-    setBusyId(id);
-    setNotice(null);
+  // Reports
+  const [repFuel, setRepFuel] = useState("");
+  const [repPage, setRepPage] = useState(0);
+  const [reports, setReports] = useState<AdminReportRow[]>([]);
+  const [reportsTotal, setReportsTotal] = useState(0);
+
+  // Reputation
+  const [repOverview, setRepOverview] = useState<ReputationOverview | null>(null);
+
+  // Duplicates
+  const [duplicates, setDuplicates] = useState<DuplicateCandidateRow[]>([]);
+
+  // Sync
+  const [syncLogs, setSyncLogs] = useState<SyncLogRow[]>([]);
+
+  // Audit logs
+  const [auditAction, setAuditAction] = useState("");
+  const [auditPage, setAuditPage] = useState(0);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRow[]>([]);
+  const [auditTotal, setAuditTotal] = useState(0);
+
+  const loadTab = useCallback(async () => {
+    setBusy(true);
     try {
-      await action();
-      setNotice({ kind: "ok", text: success });
-      await Promise.all([load(), refreshLive()]);
+      if (tab === "overview") {
+        setOverview(await adminApi.dashboard(days));
+      } else if (tab === "stations") {
+        const p = new URLSearchParams({ limit: "15", offset: String(stPage * 15) });
+        if (stSearch.trim()) p.set("search", stSearch.trim());
+        if (stStatusFilter) p.set("verification_status", stStatusFilter);
+        const res = await adminApi.stations(p);
+        setStations(res.items);
+        setStationsTotal(res.total);
+      } else if (tab === "pending") {
+        const res = await adminApi.pendingStations(30, 0);
+        setPendingList(res.items);
+      } else if (tab === "users") {
+        const p = new URLSearchParams({ limit: "15", offset: String(userPage * 15) });
+        if (userSearch.trim()) p.set("search", userSearch.trim());
+        const res = await adminApi.users(p);
+        setUsers(res.items);
+        setUsersTotal(res.total);
+      } else if (tab === "reports") {
+        const p = new URLSearchParams({ limit: "20", offset: String(repPage * 20) });
+        if (repFuel) p.set("fuel_code", repFuel);
+        const res = await adminApi.reports(p);
+        setReports(res.items);
+        setReportsTotal(res.total);
+      } else if (tab === "reputation") {
+        setRepOverview(await adminApi.reputation());
+      } else if (tab === "duplicates") {
+        setDuplicates(await adminApi.duplicates());
+      } else if (tab === "sync") {
+        setSyncLogs(await adminApi.syncLogs());
+      } else if (tab === "audit") {
+        const p = new URLSearchParams({ limit: "20", offset: String(auditPage * 20) });
+        if (auditAction.trim()) p.set("action", auditAction.trim());
+        const res = await adminApi.auditLogs(p);
+        setAuditLogs(res.items);
+        setAuditTotal(res.total);
+      }
     } catch (err) {
       setNotice({
         kind: "error",
-        text: err instanceof Error ? err.message : "The action failed.",
+        text: err instanceof Error ? err.message : "Failed to load admin data.",
       });
     } finally {
-      setBusyId(null);
+      setBusy(false);
+    }
+  }, [tab, days, stPage, stSearch, stStatusFilter, userPage, userSearch, repPage, repFuel, auditPage, auditAction]);
+
+  useEffect(() => {
+    loadTab();
+  }, [loadTab]);
+
+  const askReason = (promptLabel: string): string | null => {
+    const val = window.prompt(promptLabel);
+    if (!val || val.trim().length < 3) {
+      setNotice({ kind: "error", text: "An administrative reason (min 3 chars) is required." });
+      return null;
+    }
+    return val.trim();
+  };
+
+  const runAction = async (fn: () => Promise<void>, successText: string) => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      await fn();
+      setNotice({ kind: "ok", text: successText });
+      await Promise.all([loadTab(), refreshLive()]);
+    } catch (err) {
+      setNotice({ kind: "error", text: err instanceof Error ? err.message : "Action failed." });
+    } finally {
+      setBusy(false);
     }
   };
 
-  const handleApproveStation = (p: AdminPendingStation) =>
-    act(
-      p.id,
-      async () => {
-        await apiFetch(`/api/admin/stations/${p.id}`, {
-          method: "PATCH",
-          requireAuth: true,
-          body: JSON.stringify({ verification_status: "verified" }),
-        });
-      },
-      `Approved "${p.name ?? "Unnamed station"}". It is now live on the map.`
-    );
-
-  const handleRejectStation = (p: AdminPendingStation) =>
-    act(
-      p.id,
-      async () => {
-        await apiFetch(`/api/admin/stations/${p.id}`, {
-          method: "PATCH",
-          requireAuth: true,
-          body: JSON.stringify({ verification_status: "rejected", is_active: false }),
-        });
-      },
-      `Rejected and deactivated "${p.name ?? "Unnamed station"}".`
-    );
-
-  const handleMergeDuplicate = (d: DuplicateCandidateRow) =>
-    act(
-      d.id,
-      async () => {
-        await apiFetch(`/api/admin/duplicates/${d.id}/merge`, {
-          method: "POST",
-          requireAuth: true,
-          body: JSON.stringify({ resolution_notes: "Merged via Admin dashboard" }),
-        });
-      },
-      `Merged duplicate into "${d.existing_station.name ?? "Existing station"}".`
-    );
-
-  const handleDismissDuplicate = (d: DuplicateCandidateRow) =>
-    act(
-      d.id,
-      async () => {
-        await apiFetch(`/api/admin/duplicates/${d.id}/dismiss`, {
-          method: "POST",
-          requireAuth: true,
-          body: JSON.stringify({ resolution_notes: "Dismissed via Admin dashboard" }),
-        });
-      },
-      `Dismissed duplicate candidate for "${d.existing_station.name ?? "Existing station"}".`
-    );
-
-  const handleRunSync = () =>
-    act(
-      "osm-sync",
-      async () => {
-        await apiFetch("/api/admin/sync", {
-          method: "POST",
-          requireAuth: true,
-        });
-      },
-      "OpenStreetMap synchronization completed."
-    );
-
-  const currentUserId = profile?.id ?? user?.id ?? "not signed in";
-
   return (
-    <div className="px-4 pt-3 pb-10 flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="bg-white border border-[#CBD5E1] rounded-xl p-4">
-        <h1 className="text-[20px] font-bold text-[#00173B]">Admin Moderation</h1>
-        <p className="text-[13px] text-[#44474F] mt-1">
-          Verify community stations, resolve OSM duplicate candidates, and trigger OpenStreetMap syncs.
-          {" "}Your user id: <code className="break-all">{currentUserId}</code>
+        <h1 className="text-[20px] font-bold text-[#00173B]">Administration Dashboard</h1>
+        <p className="text-[12px] text-[#44474F] mt-0.5">
+          Manage stations, community verification, drivers, reports, reputation, OSM sync, and audit logs.
         </p>
-
-        {!loading && !isAuthenticated && (
-          <div className="mt-3 flex flex-col gap-2">
-            <p className="text-[13px] text-[#44474F]">
-              Sign in with your Google admin account to access moderation tools.
-            </p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {TABS.map((t) => (
             <button
+              key={t.id}
               type="button"
-              onClick={() => promptLogin("/admin", "access admin tools")}
-              className="self-start min-h-[40px] px-4 rounded-xl bg-[#00173B] text-white text-[13px] font-bold"
+              onClick={() => {
+                setTab(t.id);
+                setNotice(null);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-[12px] font-bold border transition-colors ${
+                tab === t.id
+                  ? "bg-[#00173B] text-white border-[#00173B]"
+                  : "bg-[#F2F3FF] text-[#00173B] border-[#CBD5E1] hover:bg-[#E2E7FF]"
+              }`}
             >
-              Sign in with Google
+              {t.label}
             </button>
-          </div>
-        )}
-
-        {!loading && isAuthenticated && profile && profile.role !== "admin" && (
-          <div className="mt-3 p-3 rounded-lg bg-[#FFDCC3] text-[#2F1500] text-[12px] font-semibold">
-            Your account role is currently <code>{profile.role}</code> (admin required).
-            To promote this account in Supabase SQL Editor, run:{" "}
-            <code className="block mt-1 break-all bg-white/70 p-1.5 rounded">
-              UPDATE profiles SET role = &apos;admin&apos; WHERE id = &apos;{profile.id}&apos;;
-            </code>
-          </div>
-        )}
-
+          ))}
+        </div>
         {notice && (
           <div
             role="status"
@@ -236,143 +204,552 @@ export default function AdminPage() {
         )}
       </div>
 
-      {isAdmin && (
-        <>
-          <section className="flex flex-col gap-2">
-            <h2 className="text-[16px] font-bold text-[#131B2E]">
-              Pending &amp; Under-Review Stations ({pending.length})
-            </h2>
-            {pending.length === 0 && (
-              <p className="text-[13px] text-[#44474F]">No pending stations right now.</p>
-            )}
-            {pending.map((p) => (
-              <div
-                key={p.id}
-                className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-bold text-[14px] text-[#131B2E]">
-                      {p.name ?? "Unnamed Station"}
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#E2E7FF] text-[#00173B]">
-                      {p.verification_status}
-                    </span>
-                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#F1F5F9] text-[#44474F]">
-                      {p.confirmations}/3 confirms · {p.rejections} flags
-                    </span>
-                  </div>
-                  <p className="text-[12px] text-[#44474F] mt-0.5">
-                    {p.brand ? `${p.brand} · ` : ""}
-                    {p.lat.toFixed(5)}, {p.lng.toFixed(5)} · {formatRelativeAge(p.created_at)}
-                  </p>
+      {previewStation && (
+        <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-col gap-2">
+          <div className="flex items-center justify-between text-[13px] font-bold text-[#00173B]">
+            <span>
+              Map Preview: {previewStation.name} ({previewStation.lat.toFixed(5)},{" "}
+              {previewStation.lng.toFixed(5)})
+            </span>
+            <button
+              type="button"
+              onClick={() => setPreviewStation(null)}
+              className="px-2 py-1 rounded bg-[#EAEDFF] text-[11px]"
+            >
+              Close Map
+            </button>
+          </div>
+          <iframe
+            title="Station Map Preview"
+            className="w-full h-56 rounded-lg border border-[#CBD5E1]"
+            src={`https://www.openstreetmap.org/export/embed.html?bbox=${previewStation.lng - 0.005}%2C${previewStation.lat - 0.005}%2C${previewStation.lng + 0.005}%2C${previewStation.lat + 0.005}&layer=mapnik&marker=${previewStation.lat}%2C${previewStation.lng}`}
+          />
+        </div>
+      )}
+
+      {tab === "overview" && overview && (
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-[16px] font-bold text-[#131B2E]">System Overview</h2>
+            <select
+              value={days}
+              onChange={(e) => setDays(Number(e.target.value))}
+              className="px-2.5 py-1.5 rounded-lg border border-[#CBD5E1] bg-white text-[12px] font-bold"
+            >
+              <option value={7}>Last 7 days</option>
+              <option value={14}>Last 14 days</option>
+              <option value={30}>Last 30 days</option>
+            </select>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              { label: "Total Stations", val: overview.stations.total },
+              { label: "Verified Stations", val: overview.stations.verified },
+              { label: "Pending Review", val: overview.stations.pending },
+              { label: "Inactive / Rejected", val: overview.stations.rejected_or_inactive },
+              { label: "Fresh Fuel Info", val: overview.stations.fresh_fuel },
+              { label: "Outdated Info", val: overview.stations.outdated },
+              { label: "Registered Users", val: overview.users.total },
+              { label: "Active Contributors", val: overview.users.active_contributors },
+              { label: "Restricted / Banned", val: overview.users.restricted_or_banned },
+              { label: "Reports Today", val: overview.reports.today },
+              { label: `Reports (${overview.days}d)`, val: overview.reports.in_range },
+              { label: "Pending Duplicates", val: overview.pending_duplicates },
+            ].map((card) => (
+              <div key={card.label} className="bg-white border border-[#CBD5E1] rounded-xl p-3">
+                <div className="text-[22px] font-extrabold text-[#00173B] tabular-nums">
+                  {card.val}
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="text-[11px] font-semibold text-[#44474F]">{card.label}</div>
+              </div>
+            ))}
+          </div>
+          {overview.latest_sync && (
+            <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 text-[12px]">
+              <strong>Latest OSM Sync:</strong> {overview.latest_sync.trigger_type.toUpperCase()} ·{" "}
+              {overview.latest_sync.status} · Fetched {overview.latest_sync.total_fetched} ·{" "}
+              {formatRelativeAge(overview.latest_sync.started_at)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {tab === "stations" && (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              placeholder="Search station name or brand..."
+              value={stSearch}
+              onChange={(e) => {
+                setStPage(0);
+                setStSearch(e.target.value);
+              }}
+              className="flex-1 min-w-[200px] px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+            />
+            <select
+              value={stStatusFilter}
+              onChange={(e) => {
+                setStPage(0);
+                setStStatusFilter(e.target.value);
+              }}
+              className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+            >
+              <option value="">All statuses</option>
+              <option value="verified">Verified</option>
+              <option value="pending">Pending</option>
+              <option value="under_review">Under Review</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+          {stations.map((st) => (
+            <div
+              key={st.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]"
+            >
+              <div>
+                <div className="font-bold text-[14px] text-[#00173B]">
+                  {st.name ?? "Unnamed"} {st.brand ? `(${st.brand})` : ""}
+                </div>
+                <div className="text-[#44474F]">
+                  {st.source} · {st.verification_status} · {st.is_active ? "Active" : "Inactive"} ·{" "}
+                  {st.lat.toFixed(5)}, {st.lng.toFixed(5)}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setPreviewStation({ name: st.name ?? "Station", lat: st.lat, lng: st.lng })}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#E2E7FF] text-[#00173B] font-bold"
+                >
+                  Map
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason(`${st.is_active ? "Deactivate" : "Reactivate"} "${st.name}" — enter reason:`);
+                    if (!r) return;
+                    runAction(
+                      () => adminApi.editStation(st.id, { is_active: !st.is_active, reason: r }).then(() => {}),
+                      `${st.is_active ? "Deactivated" : "Reactivated"} station.`
+                    );
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000A] font-bold"
+                >
+                  {st.is_active ? "Deactivate" : "Reactivate"}
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between text-[12px]">
+            <span>Total: {stationsTotal}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={stPage === 0}
+                onClick={() => setStPage((p) => p - 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={(stPage + 1) * 15 >= stationsTotal}
+                onClick={() => setStPage((p) => p + 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "pending" && (
+        <div className="flex flex-col gap-3">
+          {pendingList.length === 0 && (
+            <p className="text-[13px] text-[#44474F]">No pending or disputed stations.</p>
+          )}
+          {pendingList.map((p) => (
+            <div
+              key={p.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-col gap-2 text-[12px]"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="font-bold text-[14px] text-[#00173B]">
+                    {p.name ?? "Unnamed"} ({p.verification_status})
+                  </div>
+                  <div className="text-[#44474F]">
+                    By {p.contributor?.display_name ?? "Unknown"} (trust{" "}
+                    {p.contributor ? p.contributor.trust_score.toFixed(2) : "n/a"}) ·{" "}
+                    {formatRelativeAge(p.created_at)} · {p.confirmations.length} confirmations
+                  </div>
+                  {p.nearby_matches.length > 0 && (
+                    <div className="text-[#93000A] font-semibold mt-0.5">
+                      Nearby matches: {p.nearby_matches.map((m) => `${m.name} (${m.distance_meters}m)`).join(", ")}
+                    </div>
+                  )}
+                </div>
+                <div className="flex gap-1.5 shrink-0">
                   <button
                     type="button"
-                    disabled={busyId === p.id}
-                    onClick={() => handleApproveStation(p)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#00173B] text-white text-[12px] font-bold disabled:opacity-50"
+                    onClick={() => setPreviewStation({ name: p.name ?? "Pending", lat: p.lat, lng: p.lng })}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#E2E7FF] text-[#00173B] font-bold"
+                  >
+                    Map
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      const r = askReason(`Approve "${p.name}" — enter reason:`);
+                      if (r) runAction(() => adminApi.approveStation(p.id, r).then(() => {}), "Station approved.");
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#00173B] text-white font-bold"
                   >
                     Approve
                   </button>
                   <button
                     type="button"
-                    disabled={busyId === p.id}
-                    onClick={() => handleRejectStation(p)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-bold disabled:opacity-50"
+                    disabled={busy}
+                    onClick={() => {
+                      const r = askReason(`Reject "${p.name}" — enter reason:`);
+                      if (r) {
+                        const isFake = window.confirm("Mark as deliberately fake (-0.15 trust penalty)?");
+                        runAction(
+                          () => adminApi.rejectStation(p.id, r, isFake).then(() => {}),
+                          "Station rejected."
+                        );
+                      }
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000A] font-bold"
                   >
                     Reject
                   </button>
                 </div>
               </div>
-            ))}
-          </section>
+            </div>
+          ))}
+        </div>
+      )}
 
-          <section className="flex flex-col gap-2">
-            <h2 className="text-[16px] font-bold text-[#131B2E]">
-              Duplicate Candidates ({duplicates.length})
-            </h2>
-            {duplicates.length === 0 && (
-              <p className="text-[13px] text-[#44474F]">No pending duplicate candidates.</p>
-            )}
-            {duplicates.map((d) => (
-              <div
-                key={d.id}
-                className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-3"
-              >
-                <div className="min-w-0">
-                  <div className="text-[14px] font-bold text-[#131B2E]">
-                    Existing: {d.existing_station.name ?? "Unnamed"} ({d.existing_station.source})
-                  </div>
-                  <div className="text-[12px] text-[#44474F] mt-0.5">
-                    Candidate: {d.candidate.name ?? "Unnamed"} ({d.candidate.source}
-                    {d.candidate.osm_type && d.candidate.osm_id
-                      ? ` ${d.candidate.osm_type}/${d.candidate.osm_id}`
-                      : ""}
-                    ) · {d.distance_meters != null ? `${Math.round(d.distance_meters)}m apart` : "distance n/a"}
-                    {d.similarity_score != null ? ` · ${Math.round(d.similarity_score * 100)}% name match` : ""}
-                  </div>
+      {tab === "users" && (
+        <div className="flex flex-col gap-3">
+          <input
+            type="text"
+            placeholder="Search display name or phone..."
+            value={userSearch}
+            onChange={(e) => {
+              setUserPage(0);
+              setUserSearch(e.target.value);
+            }}
+            className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+          />
+          {users.map((u) => (
+            <div
+              key={u.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]"
+            >
+              <div>
+                <div className="font-bold text-[14px] text-[#00173B]">
+                  {u.display_name ?? "Unnamed User"} · {u.role} {u.is_banned ? "(BANNED)" : ""}
                 </div>
-                <div className="flex gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={busyId === d.id}
-                    onClick={() => handleMergeDuplicate(d)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#00173B] text-white text-[12px] font-bold disabled:opacity-50"
-                  >
-                    Merge
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyId === d.id}
-                    onClick={() => handleDismissDuplicate(d)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#E2E7FF] text-[#00173B] text-[12px] font-bold disabled:opacity-50"
-                  >
-                    Dismiss
-                  </button>
+                <div className="text-[#44474F]">
+                  Trust {u.trust_score.toFixed(2)} ({u.reputation_level}) · Reports:{" "}
+                  {u.total_reports} ({u.validated_reports} validated)
                 </div>
               </div>
-            ))}
-          </section>
-
-          <section className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[16px] font-bold text-[#131B2E]">OSM Sync History</h2>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason(`${u.is_banned ? "Unban" : "Ban"} user — enter reason:`);
+                    if (r) {
+                      runAction(
+                        () => adminApi.banUser(u.id, !u.is_banned, r).then(() => {}),
+                        u.is_banned ? "User unbanned." : "User banned."
+                      );
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000A] font-bold"
+                >
+                  {u.is_banned ? "Unban" : "Ban"}
+                </button>
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between text-[12px]">
+            <span>Total: {usersTotal}</span>
+            <div className="flex gap-2">
               <button
                 type="button"
-                disabled={busyId === "osm-sync"}
-                onClick={handleRunSync}
-                className="min-h-[38px] px-3.5 rounded-lg bg-[#00173B] text-white text-[12px] font-bold disabled:opacity-50"
+                disabled={userPage === 0}
+                onClick={() => setUserPage((p) => p - 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
               >
-                {busyId === "osm-sync" ? "Syncing..." : "Run OSM Sync Now"}
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={(userPage + 1) * 15 >= usersTotal}
+                onClick={() => setUserPage((p) => p + 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Next
               </button>
             </div>
-            {syncLogs.length === 0 && (
-              <p className="text-[13px] text-[#44474F]">No sync logs recorded yet.</p>
-            )}
-            {syncLogs.map((log) => (
-              <div
-                key={log.id}
-                className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-3 text-[12px]"
-              >
-                <div>
-                  <span className="font-bold text-[#131B2E]">
-                    {log.trigger_type.toUpperCase()} · {log.status}
-                  </span>
-                  <span className="text-[#44474F] ml-2">{formatRelativeAge(log.started_at)}</span>
-                  {log.error_message && (
-                    <p className="text-[#93000A] mt-0.5">{log.error_message}</p>
-                  )}
+          </div>
+        </div>
+      )}
+
+      {tab === "reports" && (
+        <div className="flex flex-col gap-3">
+          <select
+            value={repFuel}
+            onChange={(e) => {
+              setRepPage(0);
+              setRepFuel(e.target.value);
+            }}
+            className="self-start px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+          >
+            <option value="">All fuels</option>
+            <option value="petrol">Benzine (petrol)</option>
+            <option value="diesel">Nafta (diesel)</option>
+          </select>
+          {reports.map((rep) => (
+            <div
+              key={rep.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-2 text-[12px]"
+            >
+              <div>
+                <div className="font-bold text-[#00173B]">
+                  {rep.station_name ?? "Station"} · {rep.fuel_code} ({rep.validation_status})
                 </div>
-                <div className="text-[#44474F] text-right shrink-0">
-                  Fetched {log.total_fetched} · +{log.total_inserted} · ~{log.total_updated} · dup{" "}
-                  {log.duplicates_found}
+                <div className="text-[#44474F]">
+                  {rep.availability ?? "—"} / {rep.queue_status ?? "—"} · by{" "}
+                  {rep.user_display_name ?? rep.user_id.slice(0, 8)} ·{" "}
+                  {formatRelativeAge(rep.created_at)}
                 </div>
               </div>
-            ))}
-          </section>
-        </>
+              {rep.is_valid && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason("Invalidate false report — enter reason:");
+                    if (r) {
+                      const pen = window.confirm("Apply -0.05 trust penalty to contributor?");
+                      runAction(
+                        () => adminApi.invalidateReport(rep.id, r, pen).then(() => {}),
+                        "Report invalidated and station status recalculated."
+                      );
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#FFDAD6] text-[#93000A] font-bold"
+                >
+                  Invalidate
+                </button>
+              )}
+            </div>
+          ))}
+          <div className="flex justify-between text-[12px]">
+            <span>Total: {reportsTotal}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={repPage === 0}
+                onClick={() => setRepPage((p) => p - 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={(repPage + 1) * 20 >= reportsTotal}
+                onClick={() => setRepPage((p) => p + 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === "reputation" && repOverview && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          <h2 className="text-[15px] font-bold text-[#00173B]">
+            Suspicious Corroboration Patterns ({repOverview.suspicious_activity.length})
+          </h2>
+          {repOverview.suspicious_activity.map((s) => (
+            <div key={`${s.user_a_id}:${s.user_b_id}`} className="bg-white border border-[#CBD5E1] rounded-xl p-3">
+              <div className="font-bold text-[#93000A]">{s.flag_reason}</div>
+              <div>
+                {s.user_a_name ?? s.user_a_id.slice(0, 8)} ↔{" "}
+                {s.user_b_name ?? s.user_b_id.slice(0, 8)} · {s.co_reports} co-reports
+              </div>
+            </div>
+          ))}
+          <h2 className="text-[15px] font-bold text-[#00173B] mt-2">
+            Recent Trust Score Events ({repOverview.recent_events.length})
+          </h2>
+          {repOverview.recent_events.map((ev) => (
+            <div
+              key={ev.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex items-center justify-between gap-2"
+            >
+              <div>
+                <div className="font-bold">
+                  {ev.reason} ({ev.score_change >= 0 ? "+" : ""}
+                  {ev.score_change.toFixed(2)})
+                </div>
+                <div className="text-[#44474F]">
+                  User {ev.user_id.slice(0, 8)} · {ev.previous_score.toFixed(2)} →{" "}
+                  {ev.new_score.toFixed(2)} · {formatRelativeAge(ev.created_at)}
+                </div>
+              </div>
+              {!ev.reversal_of_event_id && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason("Reverse trust event — enter reason:");
+                    if (r) runAction(() => adminApi.reverseTrustEvent(ev.id, r).then(() => {}), "Trust event reversed.");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#E2E7FF] text-[#00173B] font-bold"
+                >
+                  Reverse
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "duplicates" && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          {duplicates.length === 0 && <p className="text-[#44474F]">No pending duplicates.</p>}
+          {duplicates.map((d) => (
+            <div
+              key={d.id}
+              className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"
+            >
+              <div>
+                <div className="font-bold text-[#00173B]">
+                  Existing: {d.existing_station.name ?? "Unnamed"} ({d.existing_station.source})
+                </div>
+                <div className="text-[#44474F]">
+                  Candidate: {d.candidate.name ?? "Unnamed"} ({d.candidate.source}) ·{" "}
+                  {d.distance_meters != null ? `${Math.round(d.distance_meters)}m apart` : ""}
+                </div>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason("Merge duplicate — enter reason:");
+                    if (r) runAction(() => adminApi.resolveDuplicate(d.id, "merge", r).then(() => {}), "Duplicate merged.");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#00173B] text-white font-bold"
+                >
+                  Merge
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const r = askReason("Dismiss duplicate — enter reason:");
+                    if (r) runAction(() => adminApi.resolveDuplicate(d.id, "dismiss", r).then(() => {}), "Duplicate dismissed.");
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#E2E7FF] text-[#00173B] font-bold"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "sync" && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          <div className="flex justify-between items-center">
+            <h2 className="text-[15px] font-bold text-[#00173B]">OpenStreetMap Sync Logs</h2>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => runAction(() => adminApi.triggerSync().then(() => {}), "OSM sync started in background.")}
+              className="px-3.5 py-2 rounded-lg bg-[#00173B] text-white font-bold"
+            >
+              Trigger Background Sync
+            </button>
+          </div>
+          {syncLogs.map((log) => (
+            <div key={log.id} className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex justify-between gap-2">
+              <div>
+                <div className="font-bold">
+                  {log.trigger_type.toUpperCase()} · {log.status} · {formatRelativeAge(log.started_at)}
+                </div>
+                {log.error_message && <div className="text-[#93000A]">{log.error_message}</div>}
+              </div>
+              <div className="text-right text-[#44474F] shrink-0">
+                Fetched {log.total_fetched} · +{log.total_inserted} · ~{log.total_updated} · dup{" "}
+                {log.duplicates_found}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "audit" && (
+        <div className="flex flex-col gap-3 text-[12px]">
+          <input
+            type="text"
+            placeholder="Filter by action (e.g. station_approved, user_banned)..."
+            value={auditAction}
+            onChange={(e) => {
+              setAuditPage(0);
+              setAuditAction(e.target.value);
+            }}
+            className="px-3 py-2 rounded-lg border border-[#CBD5E1] bg-white text-[13px]"
+          />
+          {auditLogs.map((a) => (
+            <div key={a.id} className="bg-white border border-[#CBD5E1] rounded-xl p-3">
+              <div className="font-bold text-[#00173B]">
+                {a.action} · {a.entity_type} {a.entity_id ? `(${a.entity_id.slice(0, 8)})` : ""}
+              </div>
+              <div className="text-[#44474F]">
+                By {a.admin_name} · {formatRelativeAge(a.created_at)}
+                {a.reason ? ` · Reason: ${a.reason}` : ""}
+              </div>
+            </div>
+          ))}
+          <div className="flex justify-between">
+            <span>Total: {auditTotal}</span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                disabled={auditPage === 0}
+                onClick={() => setAuditPage((p) => p - 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                disabled={(auditPage + 1) * 20 >= auditTotal}
+                onClick={() => setAuditPage((p) => p + 1)}
+                className="px-3 py-1 rounded border border-[#CBD5E1] disabled:opacity-40"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

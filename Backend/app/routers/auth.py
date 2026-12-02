@@ -1,10 +1,23 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.dependencies.auth import get_current_user, require_active_user
 from app.models import Profile
-from app.schemas.auth import ProfileResponse, ProfileUpdateDTO
-from app.services.auth_service import serialize_profile, update_profile
+from app.schemas.auth import (
+    ProfileResponse,
+    ProfileUpdateDTO,
+)
+from app.schemas.reputation import PaginatedTrustHistoryResponse, ReputationSummaryResponse
+from app.repositories.trust_event_repository import list_user_trust_events
+from app.services.auth_service import (
+    serialize_profile,
+    update_profile,
+)
+from app.services.reporting_service import list_user_reports_service
+from app.services.reputation_service import (
+    serialize_reputation_summary,
+    serialize_trust_event,
+)
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
@@ -32,3 +45,46 @@ def update_me(
 ):
     updated = update_profile(db, profile, payload)
     return serialize_profile(updated)
+
+
+@router.get(
+    "/me/reports",
+    summary="List authenticated user's submitted fuel reports",
+)
+def get_my_reports(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    profile: Profile = Depends(require_active_user),
+    db: Session = Depends(get_db),
+):
+    items, total = list_user_reports_service(db, profile.id, limit=limit, offset=offset)
+    return {"items": items, "total": total, "limit": limit, "offset": offset}
+
+
+@router.get(
+    "/me/reputation",
+    response_model=ReputationSummaryResponse,
+    summary="Get authenticated user's trust score and reputation summary",
+)
+def get_my_reputation(profile: Profile = Depends(get_current_user)):
+    return serialize_reputation_summary(profile)
+
+
+@router.get(
+    "/me/trust-history",
+    response_model=PaginatedTrustHistoryResponse,
+    summary="List authenticated user's trust score history",
+)
+def get_my_trust_history(
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    profile: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    events, total = list_user_trust_events(db, profile.id, limit=limit, offset=offset)
+    return {
+        "items": [serialize_trust_event(ev) for ev in events],
+        "total": total,
+        "limit": limit,
+        "offset": offset,
+    }

@@ -70,7 +70,6 @@ class PendingStationResponse(BaseModel):
     address: str | None
     lat: float
     lng: float
-    added_by: str | None = None
     verification_status: str
     distance_meters: float
     confirmations: int

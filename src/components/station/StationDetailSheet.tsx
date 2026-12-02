@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import type { ComputedStatus, FuelType, LiveStationEntry, Station } from "@/lib/types";
-import { stationStatus } from "@/lib/status";
+import type { ComputedStatus, FuelType, LiveStationEntry, Station, StationFuelMeta } from "@/lib/types";
+import { formatRelativeAge, stationStatus } from "@/lib/status";
 import { formatDistanceKm, haversineMeters } from "@/lib/geo";
 import { FuelStatusBadge } from "./FuelStatusBadge";
 import { useFuel } from "@/components/FuelProvider";
@@ -29,7 +29,7 @@ function StationDetailContent({
   onClose,
   onOpenReport,
 }: StationDetailSheetProps & { station: Station }) {
-  const { reportStatus } = useFuel();
+  const { confirmFuelReport, fuelMeta } = useFuel();
   const { isAuthenticated, promptLogin } = useAuth();
   const [vouched, setVouched] = useState<Record<FuelType, boolean>>({ benzine: false, nafta: false });
   const [vouching, setVouching] = useState<FuelType | null>(null);
@@ -37,6 +37,8 @@ function StationDetailContent({
 
   const benzine = stationStatus(entry?.benzine ?? []);
   const nafta = stationStatus(entry?.nafta ?? []);
+  const benzineMeta = fuelMeta[station.id]?.benzine;
+  const naftaMeta = fuelMeta[station.id]?.nafta;
   const distanceMeters = haversineMeters(
     userLocation.lat,
     userLocation.lng,
@@ -45,7 +47,7 @@ function StationDetailContent({
   );
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${station.lat},${station.lng}`;
 
-  /** "Still true?" = a new report agreeing with the current status of that fuel. */
+  /** Confirm an existing non-expired report via POST /api/stations/{id}/confirm-report. */
   const handleVouch = async (fuelType: FuelType, computed: ComputedStatus) => {
     if (!isAuthenticated) {
       promptLogin("/", "confirm this station's fuel status");
@@ -55,13 +57,57 @@ function StationDetailContent({
     setVouching(fuelType);
     setError(null);
     try {
-      await reportStatus(station.id, fuelType, computed.status);
+      await confirmFuelReport(station.id, fuelType);
       setVouched((v) => ({ ...v, [fuelType]: true }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send the confirmation.");
     } finally {
       setVouching(null);
     }
+  };
+
+  const renderFuelMetaDetails = (meta?: StationFuelMeta) => {
+    if (!meta) {
+      return (
+        <p className="text-[11px] text-[#44474F]">
+          Queue: Unknown (not reported) · Community estimates expire after 4 hours.
+        </p>
+      );
+    }
+    const queueLabel =
+      meta.queueStatus === "unknown"
+        ? "Unknown (not reported)"
+        : `${meta.queueStatus.charAt(0).toUpperCase()}${meta.queueStatus.slice(1)} queue`;
+    const parts: string[] = [queueLabel];
+    if (meta.queueLength != null) parts.push(`~${meta.queueLength} vehicles`);
+    if (meta.waitingMinutes != null) parts.push(`~${meta.waitingMinutes} min wait`);
+    return (
+      <div className="flex flex-col gap-1 text-[11px] text-[#44474F]">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          {meta.confidenceScore != null && (
+            <span className="font-bold text-[#00173B]">
+              {Math.round(meta.confidenceScore * 100)}% weighted agreement
+            </span>
+          )}
+          {meta.lastReportedAt && (
+            <span>· Fuel updated {formatRelativeAge(meta.lastReportedAt)}</span>
+          )}
+        </div>
+        <div>
+          <span className="font-semibold text-[#131B2E]">
+            Queue (community estimate): {parts.join(" · ")}
+          </span>
+          {meta.queueUpdatedAt && (
+            <span> · Updated {formatRelativeAge(meta.queueUpdatedAt)}</span>
+          )}
+        </div>
+        {meta.hasConflictingReports && (
+          <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] font-semibold">
+            ⚠️ Conflicting recent reports for this fuel — check agreement before driving here.
+          </div>
+        )}
+      </div>
+    );
   };
 
   const vouchButton = (fuelType: FuelType, computed: ComputedStatus) =>
@@ -152,6 +198,7 @@ function StationDetailContent({
             </button>
           </div>
           <FuelStatusBadge computed={benzine} />
+          {renderFuelMetaDetails(benzineMeta)}
           {vouchButton("benzine", benzine)}
           {benzine.conflict && (
             <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">
@@ -177,6 +224,7 @@ function StationDetailContent({
             </button>
           </div>
           <FuelStatusBadge computed={nafta} />
+          {renderFuelMetaDetails(naftaMeta)}
           {vouchButton("nafta", nafta)}
           {nafta.conflict && (
             <div className="p-2 rounded-lg bg-[#FFDAD6] text-[#93000A] text-[12px] font-semibold">

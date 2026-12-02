@@ -24,7 +24,9 @@ from app.models import (
     VerificationMethod,
     VerificationStatus,
 )
+from app.services.cache_service import invalidate_station_caches
 from app.services.geo_queries import find_nearby_duplicate_stations
+from app.services.reputation_service import reward_verified_station
 
 PETROL_TAG_KEYS = ("fuel:octane_95", "fuel:octane_91", "fuel:octane_98", "fuel:petrol", "fuel:benzine")
 DIESEL_TAG_KEYS = ("fuel:diesel", "fuel:nafta")
@@ -197,6 +199,7 @@ def process_osm_elements(
                 existing_station.verification_status = VerificationStatus.VERIFIED.value
                 existing_station.verification_method = VerificationMethod.OSM_MATCH.value
                 existing_station.verified_at = now
+                reward_verified_station(db, existing_station, now=now)
                 db.add(
                     StationOsmLink(
                         station_id=existing_station.id,
@@ -319,6 +322,7 @@ async def run_osm_import(trigger_type: str = SyncTriggerType.MANUAL.value) -> di
             log = db.get(SyncLog, log_id)
             assert log is not None
             summary = process_osm_elements(db, elements, log)
+        invalidate_station_caches()
         return {"log_id": str(log_id), "status": "success", **summary}
     except Exception as exc:
         with session_scope() as db:

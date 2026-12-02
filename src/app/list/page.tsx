@@ -12,8 +12,19 @@ import { ReportStatusModal } from "@/components/station/ReportStatusModal";
 import type { FuelType, Station } from "@/lib/types";
 
 export default function StationListPage() {
-  const { stations, stationsLoading, stationsError, reloadStations, liveDoc, fuel, userLocation, reportStatus } =
-    useFuel();
+  const {
+    stations,
+    stationsLoading,
+    stationsError,
+    reloadStations,
+    liveDoc,
+    fuel,
+    userLocation,
+    locationSource,
+    locationAccuracy,
+    activeHub,
+    reportStatus,
+  } = useFuel();
   const { isAuthenticated, promptLogin } = useAuth();
   const [hasFuelOnly, setHasFuelOnly] = useState(false);
   const [detailStation, setDetailStation] = useState<Station | null>(null);
@@ -66,6 +77,22 @@ export default function StationListPage() {
 
   return (
     <div className="flex flex-col w-full px-4 pt-3 pb-6 gap-3">
+      {/* Location Reference Banner */}
+      <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#EAEDFF] text-[12px] text-[#00173B]">
+        <span>
+          {locationSource === "gps"
+            ? `Distances from your GPS (${loc.lat.toFixed(4)}, ${loc.lng.toFixed(4)}${
+                locationAccuracy != null ? ` · ±${locationAccuracy} m` : ""
+              })`
+            : locationSource === "hub" && activeHub
+              ? `Distances from ${activeHub.name} (${activeHub.subLabel})`
+              : "Distances from Meskel Square (default — GPS not active)"}
+        </span>
+        <Link href="/location" className="font-bold underline shrink-0">
+          Change
+        </Link>
+      </div>
+
       {/* Filter Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
