@@ -1,12 +1,19 @@
-from typing import Any
 import uuid
-from geoalchemy2 import Geometry
+from geoalchemy2 import Geography, Geometry
 from sqlalchemy import cast, func, select
 from sqlalchemy.orm import Session, selectinload
 from app.models import FuelStation, StationFuel, VerificationStatus
 
 MAX_RADIUS_METERS = 25000.0
 MAX_LIMIT = 200
+
+
+def geog_point(lat: float, lng: float):
+    """A WGS84 geography point built from bound parameters (no SQL string formatting)."""
+    return cast(
+        func.ST_SetSRID(func.ST_MakePoint(float(lng), float(lat)), 4326),
+        Geography(geometry_type="POINT", srid=4326),
+    )
 
 
 def _coord_exprs():
@@ -64,7 +71,7 @@ def query_nearby_stations(
     safe_limit = min(max(1, limit), MAX_LIMIT)
     safe_offset = max(0, offset)
 
-    user_point = func.ST_GeogFromText(f"SRID=4326;POINT({lng} {lat})")
+    user_point = geog_point(lat, lng)
     dist_expr = func.ST_Distance(FuelStation.location, user_point).label("distance_meters")
     lat_expr, lng_expr = _coord_exprs()
 
@@ -111,7 +118,7 @@ def find_nearby_duplicate_stations(
     limit: int = 5,
 ) -> list[tuple[FuelStation, float]]:
     """Find active stations (verified, pending, or under_review) within radius_meters."""
-    point = func.ST_GeogFromText(f"SRID=4326;POINT({lng} {lat})")
+    point = geog_point(lat, lng)
     dist_expr = func.ST_Distance(FuelStation.location, point).label("distance_meters")
 
     rows = db.execute(

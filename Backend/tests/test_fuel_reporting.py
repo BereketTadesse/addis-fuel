@@ -106,13 +106,13 @@ def test_invalid_station_fuel_type_and_queue_observations(client, monkeypatch):
     )
     tok = _make_jwt(secret, str(uid))
 
-    # Invalid station UUID -> 400
+    # Invalid station UUID -> 422 (path parameter is typed as uuid.UUID)
     r_bad_id = c.post(
         "/api/stations/not-a-uuid/reports",
         headers={"Authorization": f"Bearer {tok}"},
         json={"fuel_code": "petrol", "availability": "available", "user_lat": 9.0, "user_lng": 38.76},
     )
-    assert r_bad_id.status_code == 400
+    assert r_bad_id.status_code == 422
 
     # Invalid queue status -> 422
     r_bad_q = c.post(
@@ -262,7 +262,8 @@ def test_duplicate_request_idempotent_replay():
     )
 
     db.execute.return_value.first.return_value = (st, 9.01, 38.76)
-    db.scalars.return_value.first.side_effect = [ft, sf, existing_rep]
+    db.scalars.return_value.first.side_effect = [ft, existing_rep]
+    db.scalars.return_value.one.return_value = sf  # station_fuel: upserted then locked
 
     res = reporting_service.submit_fuel_report_service(
         db,

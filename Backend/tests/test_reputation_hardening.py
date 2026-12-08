@@ -142,7 +142,8 @@ def _submission_mocks(now):
     ft = FuelType(id=1, code="petrol", name="Benzine", is_active=True)
     sf = StationFuel(id=uuid.uuid4(), station_id=st.id, fuel_type_id=1, current_status="unknown", queue_status="unknown")
     db.execute.return_value.first.return_value = (st, 9.01, 38.76)
-    db.scalars.return_value.first.side_effect = [ft, sf, None]  # no idempotent replay
+    db.scalars.return_value.first.side_effect = [ft, None]  # no idempotent replay
+    db.scalars.return_value.one.return_value = sf  # station_fuel: upserted then locked
     return db, profile, st
 
 

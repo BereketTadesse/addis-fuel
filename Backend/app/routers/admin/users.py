@@ -5,8 +5,7 @@ from app.db import get_db
 from app.dependencies.auth import require_admin
 from app.models import Profile, TrustReferenceType
 from app.repositories.trust_event_repository import list_user_trust_events
-from app.routers.admin.overview import parse_uuid
-from app.schemas.admin import AdminReasonDTO
+from app.schemas.admin import AdminReasonDTO, UserBanResponse
 from app.schemas.reputation import (
     AdminTrustAdjustmentInput,
     PaginatedTrustHistoryResponse,
@@ -61,39 +60,36 @@ def admin_list_restricted_users(
 
 
 @router.get("/users/{user_id}", summary="View user profile, contributions, and reputation history")
-def admin_user_detail(user_id: str, db: Session = Depends(get_db)):
-    uid = parse_uuid(user_id, "user UUID")
-    return get_admin_user_detail(db, uid)
+def admin_user_detail(user_id: uuid.UUID, db: Session = Depends(get_db)):
+    return get_admin_user_detail(db, user_id)
 
 
-@router.post("/users/{user_id}/ban", summary="Ban a user account")
+@router.post("/users/{user_id}/ban", response_model=UserBanResponse, summary="Ban a user account")
 def ban_user(
-    user_id: str,
+    user_id: uuid.UUID,
     payload: AdminReasonDTO | None = None,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    uid = parse_uuid(user_id, "user UUID")
     return set_user_ban_admin(
         db,
-        user_id=uid,
+        user_id=user_id,
         ban=True,
         admin_profile=admin_profile,
         reason=payload.reason if payload else "Banned by administrator",
     )
 
 
-@router.post("/users/{user_id}/unban", summary="Unban a user account")
+@router.post("/users/{user_id}/unban", response_model=UserBanResponse, summary="Unban a user account")
 def unban_user(
-    user_id: str,
+    user_id: uuid.UUID,
     payload: AdminReasonDTO | None = None,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    uid = parse_uuid(user_id, "user UUID")
     return set_user_ban_admin(
         db,
-        user_id=uid,
+        user_id=user_id,
         ban=False,
         admin_profile=admin_profile,
         reason=payload.reason if payload else "Unbanned by administrator",
@@ -105,9 +101,8 @@ def unban_user(
     response_model=ReputationSummaryResponse,
     summary="View a user's trust score and reputation summary",
 )
-def get_user_reputation_admin(user_id: str, db: Session = Depends(get_db)):
-    uid = parse_uuid(user_id, "user UUID")
-    profile = db.get(Profile, uid)
+def get_user_reputation_admin(user_id: uuid.UUID, db: Session = Depends(get_db)):
+    profile = db.get(Profile, user_id)
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found.")
     return serialize_reputation_summary(profile)
@@ -119,13 +114,12 @@ def get_user_reputation_admin(user_id: str, db: Session = Depends(get_db)):
     summary="View paginated trust score history for a user",
 )
 def get_user_trust_history_admin(
-    user_id: str,
+    user_id: uuid.UUID,
     limit: int = Query(default=20, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ):
-    uid = parse_uuid(user_id, "user UUID")
-    events, total = list_user_trust_events(db, uid, limit=limit, offset=offset)
+    events, total = list_user_trust_events(db, user_id, limit=limit, offset=offset)
     return {
         "items": [serialize_trust_event(ev) for ev in events],
         "total": total,
@@ -140,20 +134,19 @@ def get_user_trust_history_admin(
     summary="Apply an administrative trust score adjustment or penalty",
 )
 def adjust_user_trust_admin(
-    user_id: str,
+    user_id: uuid.UUID,
     payload: AdminTrustAdjustmentInput,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    uid = parse_uuid(user_id, "user UUID")
     ev, _ = apply_trust_adjustment(
         db,
-        user_id=uid,
+        user_id=user_id,
         raw_delta=payload.score_delta,
         reason=payload.reason,
         reference_type=TrustReferenceType.MANUAL.value,
         reference_id=None,
-        event_key=f"admin_adj:{uid}:{uuid.uuid4()}",
+        event_key=f"admin_adj:{user_id}:{uuid.uuid4()}",
         evidence={"note": payload.note},
         performed_by=admin_profile.id if admin_profile else None,
         bypass_daily_cap=True,
@@ -163,7 +156,7 @@ def adjust_user_trust_admin(
         admin_profile=admin_profile,
         action="trust_adjusted",
         entity_type="profile",
-        entity_id=uid,
+        entity_id=user_id,
         previous_values={"trust_score": float(ev.previous_score)},
         new_values={"trust_score": float(ev.new_score), "score_change": float(ev.score_change)},
         reason=payload.note,

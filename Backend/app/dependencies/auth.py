@@ -1,23 +1,32 @@
 import hmac
-from fastapi import Depends, Header, HTTPException
+import logging
+from fastapi import Depends, Header, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import get_db
 from app.models import Profile, UserRole
-from app.services.auth_service import get_or_create_profile, verify_supabase_jwt
+from app.services.auth_service import (
+    get_or_create_profile,
+    verify_request_token,
+    verify_supabase_jwt,
+)
+from app.services.rate_limit import client_ip
+
+logger = logging.getLogger("addis_fuel.auth")
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> Profile:
     """Validates Supabase JWT (non-anonymous) and returns/provisions the user's Profile."""
     if credentials is None or not credentials.credentials:
         raise HTTPException(status_code=401, detail="Authentication required.")
-    claims = verify_supabase_jwt(credentials.credentials)
+    claims = verify_request_token(request, credentials.credentials)
     return get_or_create_profile(db, claims)
 
 
@@ -34,6 +43,7 @@ def require_registered_user(profile: Profile = Depends(require_active_user)) -> 
 
 
 def require_admin(
+    request: Request,
     x_admin_key: str = Header(default=""),
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
@@ -42,9 +52,16 @@ def require_admin(
     if settings.admin_api_key and x_admin_key and hmac.compare_digest(
         x_admin_key.encode(), settings.admin_api_key.encode()
     ):
+        # The key is shared, so record where each use came from (audit rows say actor_type=api_key)
+        logger.info(
+            "admin_api_key_used method=%s path=%s ip=%s",
+            request.method,
+            request.url.path,
+            client_ip(request),
+        )
         return None
     if credentials and credentials.credentials:
-        claims = verify_supabase_jwt(credentials.credentials)
+        claims = verify_request_token(request, credentials.credentials)
         profile = get_or_create_profile(db, claims)
         if profile.is_banned:
             raise HTTPException(status_code=403, detail="This account has been banned.")

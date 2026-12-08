@@ -13,6 +13,7 @@ from app.models import (
     VerificationMethod,
     VerificationStatus,
 )
+from app.services.geo_queries import geog_point
 from app.services.reputation_service import reward_verified_station
 from app.services.protection import validate_gps_accuracy
 
@@ -30,7 +31,7 @@ def get_nearby_pending_stations(
     safe_limit = min(max(1, limit), 200)
     safe_offset = max(0, offset)
 
-    user_point = func.ST_GeogFromText(f"SRID=4326;POINT({lng} {lat})")
+    user_point = geog_point(lat, lng)
     dist_expr = func.ST_Distance(FuelStation.location, user_point).label("distance_meters")
     geom = cast(FuelStation.location, Geometry)
 
@@ -100,7 +101,7 @@ def submit_station_confirmation(
     """Transactionally validate GPS accuracy & PostGIS distance, record vote, and update verification state."""
     validate_gps_accuracy(gps_accuracy_meters)
 
-    user_point = func.ST_GeogFromText(f"SRID=4326;POINT({user_lng} {user_lat})")
+    user_point = geog_point(user_lat, user_lng)
     dist_expr = func.ST_Distance(FuelStation.location, user_point).label("distance_meters")
 
     row = db.execute(

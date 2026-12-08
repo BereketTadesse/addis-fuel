@@ -7,6 +7,7 @@ from geoalchemy2.elements import WKTElement
 from sqlalchemy import cast, func, literal_column, or_, select
 from sqlalchemy.orm import Session, selectinload
 from app.config import settings
+from app.timeutils import local_day_start
 from app.models import (
     DuplicateCandidate,
     DuplicateStatus,
@@ -16,7 +17,6 @@ from app.models import (
     Profile,
     StationConfirmation,
     StationFuel,
-    StationOsmLink,
     SyncLog,
     VerificationMethod,
     VerificationStatus,
@@ -55,7 +55,7 @@ def get_dashboard_stats(db: Session, days: int = 7) -> dict:
         return cached[1]
 
     now = datetime.now(timezone.utc)
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    today_start = local_day_start(now)
     range_start = now - timedelta(days=safe_days)
     fresh_cutoff = now - timedelta(hours=settings.status_expiry_hours)
 
@@ -359,7 +359,7 @@ def get_admin_station_detail(db: Session, station_id: uuid.UUID) -> dict:
         recent_reports = [
             {
                 "id": str(r.id),
-                "user_id": str(r.user_id),
+                "user_id": str(r.user_id) if r.user_id else None,
                 "user_name": r.user.display_name if r.user else None,
                 "availability": r.availability,
                 "queue_status": r.queue_status,

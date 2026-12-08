@@ -1,10 +1,11 @@
 import asyncio
+import uuid
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 from typing import Any
 import httpx
 from geoalchemy2.elements import WKTElement
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.db import session_scope
@@ -298,14 +299,25 @@ def process_osm_elements(
     }
 
 
-async def run_osm_import(trigger_type: str = SyncTriggerType.MANUAL.value) -> dict[str, Any]:
-    cutoff = datetime.now(timezone.utc) - timedelta(minutes=15)
+# Arbitrary constant key for the Postgres advisory lock that serialises sync starts.
+SYNC_ADVISORY_LOCK_KEY = 72_310_501
+SYNC_STALE_AFTER = timedelta(minutes=15)
 
+
+def _start_sync_log(trigger_type: str) -> uuid.UUID:
+    """Atomically check that no sync is running and insert a RUNNING log row.
+
+    The transaction-scoped advisory lock makes check-then-insert atomic across processes: a
+    concurrent caller either fails to take the lock or, once we commit, sees our RUNNING row.
+    """
+    cutoff = datetime.now(timezone.utc) - SYNC_STALE_AFTER
     with session_scope() as db:
+        got_lock = db.scalar(select(func.pg_try_advisory_xact_lock(SYNC_ADVISORY_LOCK_KEY)))
+        if not got_lock:
+            raise RuntimeError("An OSM synchronization job is already running.")
         running = db.scalars(
-            select(SyncLog)
+            select(SyncLog.id)
             .where(SyncLog.status == SyncStatus.RUNNING.value, SyncLog.started_at > cutoff)
-            .with_for_update(skip_locked=True)
             .limit(1)
         ).first()
         if running is not None:
@@ -314,21 +326,34 @@ async def run_osm_import(trigger_type: str = SyncTriggerType.MANUAL.value) -> di
         log = SyncLog(trigger_type=trigger_type, status=SyncStatus.RUNNING.value)
         db.add(log)
         db.flush()
-        log_id = log.id
+        return log.id
 
+
+def _process_sync(log_id: uuid.UUID, elements: list[dict[str, Any]]) -> dict[str, int]:
+    with session_scope() as db:
+        log = db.get(SyncLog, log_id)
+        if log is None:
+            raise RuntimeError(f"Sync log {log_id} disappeared.")
+        return process_osm_elements(db, elements, log)
+
+
+def _mark_sync_failed(log_id: uuid.UUID, error: str) -> None:
+    with session_scope() as db:
+        log = db.get(SyncLog, log_id)
+        if log is not None:
+            log.status = SyncStatus.FAILED.value
+            log.error_message = error[:500]
+            log.finished_at = datetime.now(timezone.utc)
+
+
+async def run_osm_import(trigger_type: str = SyncTriggerType.MANUAL.value) -> dict[str, Any]:
+    """Fetch from Overpass (async) and persist (in a worker thread, never on the event loop)."""
+    log_id = await asyncio.to_thread(_start_sync_log, trigger_type)
     try:
         elements = await fetch_overpass_elements()
-        with session_scope() as db:
-            log = db.get(SyncLog, log_id)
-            assert log is not None
-            summary = process_osm_elements(db, elements, log)
+        summary = await asyncio.to_thread(_process_sync, log_id, elements)
         invalidate_station_caches()
         return {"log_id": str(log_id), "status": "success", **summary}
     except Exception as exc:
-        with session_scope() as db:
-            log = db.get(SyncLog, log_id)
-            if log is not None:
-                log.status = SyncStatus.FAILED.value
-                log.error_message = str(exc)[:500]
-                log.finished_at = datetime.now(timezone.utc)
+        await asyncio.to_thread(_mark_sync_failed, log_id, str(exc))
         raise

@@ -16,10 +16,18 @@ def record_audit_log(
     previous_values: dict | None = None,
     new_values: dict | None = None,
     reason: str | None = None,
+    actor_type: str | None = None,
 ) -> AuditLog:
-    """Record an administrative action in the same transaction as the underlying mutation."""
+    """Record an administrative action in the same transaction as the underlying mutation.
+
+    Admin endpoints receive admin_profile=None only when the caller used X-Admin-Key, so that is
+    the default actor for a missing profile; scheduled scripts should pass actor_type="system".
+    """
+    if actor_type is None:
+        actor_type = "admin" if admin_profile is not None else "api_key"
     entry = AuditLog(
         admin_id=admin_profile.id if admin_profile is not None else None,
+        actor_type=actor_type,
         action=action,
         entity_type=entity_type,
         entity_id=entity_id,
@@ -61,7 +69,12 @@ def list_audit_logs(
         {
             "id": str(r.id),
             "admin_id": str(r.admin_id) if r.admin_id else None,
-            "admin_name": r.admin_profile.display_name if r.admin_profile else "system",
+            "admin_name": (
+                r.admin_profile.display_name
+                if r.admin_profile
+                else ("Admin API key" if r.actor_type == "api_key" else "system")
+            ),
+            "actor_type": r.actor_type,
             "action": r.action,
             "entity_type": r.entity_type,
             "entity_id": str(r.entity_id) if r.entity_id else None,

@@ -1,3 +1,4 @@
+import uuid
 from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 from app.schemas.auth import ProfileResponse, ProfileUpdateDTO
@@ -44,7 +45,7 @@ class ConfirmReportCreate(BaseModel):
 
 
 class FuelReportCreate(StationReportCreate):
-    station_id: str
+    station_id: uuid.UUID
 
 
 class StationCreate(BaseModel):

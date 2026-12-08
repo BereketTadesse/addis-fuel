@@ -55,10 +55,11 @@ class FuelReport(Base):
         ForeignKey("station_fuels.id", ondelete="CASCADE"),
         nullable=False,
     )
-    user_id: Mapped[uuid.UUID] = mapped_column(
+    # Nullable: deleting a user anonymises their reports instead of blocking the deletion
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("profiles.id", ondelete="RESTRICT"),
-        nullable=False,
+        ForeignKey("profiles.id", ondelete="SET NULL"),
+        nullable=True,
     )
     availability: Mapped[str | None] = mapped_column(report_availability_enum, nullable=True)
     queue_status: Mapped[str | None] = mapped_column(report_queue_status_enum, nullable=True)
@@ -108,7 +109,7 @@ class FuelReport(Base):
         "StationFuel",
         back_populates="fuel_reports",
     )
-    user: Mapped["Profile"] = relationship(
+    user: Mapped["Profile | None"] = relationship(
         "Profile",
         back_populates="fuel_reports",
     )

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import HTTPException
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session, selectinload
 from app.config import settings
 from app.models import (
@@ -127,6 +128,19 @@ def submit_fuel_report_service(
     if not fuel_type:
         raise HTTPException(status_code=400, detail=f"Unknown fuel_code '{fuel_code}'.")
 
+    # Create the row if missing without racing a concurrent first report (unique station+fuel),
+    # then lock it. Lock order everywhere is station_fuel -> profiles, to avoid deadlocks.
+    db.execute(
+        pg_insert(StationFuel)
+        .values(
+            id=uuid.uuid4(),
+            station_id=station.id,
+            fuel_type_id=fuel_type.id,
+            current_status=FuelAvailabilityStatus.UNKNOWN.value,
+            queue_status=QueueStatus.UNKNOWN.value,
+        )
+        .on_conflict_do_nothing(index_elements=["station_id", "fuel_type_id"])
+    )
     station_fuel = db.scalars(
         select(StationFuel)
         .where(
@@ -134,11 +148,7 @@ def submit_fuel_report_service(
             StationFuel.fuel_type_id == fuel_type.id,
         )
         .with_for_update()
-    ).first()
-    if station_fuel is None:
-        station_fuel = StationFuel(station_id=station.id, fuel_type_id=fuel_type.id)
-        db.add(station_fuel)
-        db.flush()
+    ).one()
 
     # Idempotency check for retried identical submissions within the retry window
     retry_cutoff = now - timedelta(seconds=settings.report_idempotency_window_seconds)
@@ -425,7 +435,7 @@ def list_admin_reports_service(
     items = [
         {
             "id": str(r.id),
-            "user_id": str(r.user_id),
+            "user_id": str(r.user_id) if r.user_id else None,
             "user_display_name": r.user.display_name if r.user else None,
             "user_trust_score": r.user.trust_score if r.user else None,
             "station_id": str(r.station_fuel.station_id) if r.station_fuel else "",
@@ -463,6 +473,11 @@ def invalidate_report_service(
     report = db.get(FuelReport, report_id)
     if not report:
         raise HTTPException(status_code=404, detail="Report not found.")
+    # Lock station_fuel before any profile (the penalty locks the author's profile): the same
+    # order as report submission, so the two paths cannot deadlock.
+    db.execute(
+        select(StationFuel.id).where(StationFuel.id == report.station_fuel_id).with_for_update()
+    )
     now = datetime.now(timezone.utc)
     was_valid = bool(report.is_valid)
     report.is_valid = False
@@ -470,12 +485,14 @@ def invalidate_report_service(
     report.queue_validation_status = ReportValidationStatus.INVALIDATED.value
     report.evaluated_at = now
 
-    if was_valid:
+    if was_valid and report.user_id is not None:
         author = db.get(Profile, report.user_id)
         if author is not None:
             author.invalidated_reports = max(0, int(author.invalidated_reports)) + 1
 
-    if apply_penalty:
+    # A report whose author was deleted has nobody left to penalise
+    penalty_applied = apply_penalty and report.user_id is not None
+    if penalty_applied:
         apply_trust_adjustment(
             db,
             user_id=report.user_id,
@@ -499,7 +516,7 @@ def invalidate_report_service(
         entity_type="fuel_report",
         entity_id=report.id,
         previous_values={"is_valid": was_valid},
-        new_values={"is_valid": False, "penalty_applied": apply_penalty},
+        new_values={"is_valid": False, "penalty_applied": penalty_applied},
         reason=reason_note or "Admin invalidated report",
     )
     db.commit()
@@ -510,6 +527,6 @@ def invalidate_report_service(
         "station_id": str(report.station_fuel.station_id),
         "current_status": report.station_fuel.current_status,
         "queue_status": report.station_fuel.queue_status,
-        "penalty_applied": apply_penalty,
+        "penalty_applied": penalty_applied,
     }
 

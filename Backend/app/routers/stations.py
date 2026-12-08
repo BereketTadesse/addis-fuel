@@ -18,6 +18,8 @@ from app.models import (
     VerificationStatus,
 )
 from app.schemas.stations import (
+    FuelReportSubmitResponse,
+    StationStatusResponse,
     PaginatedStationsResponse,
     PendingStationResponse,
     StationConfirmationResponse,
@@ -40,7 +42,7 @@ from app.services.geo_queries import (
     query_station_by_id,
     query_stations_paginated,
 )
-from app.services.cache_service import invalidate_station_caches, public_cache
+from app.services.cache_service import public_cache
 from app.services.protection import enforce_station_submit_limit
 from app.services.rate_limit import rate_limit_dependency, write_rate_limit
 from app.services.verification_service import (
@@ -178,6 +180,7 @@ def nearby_stations(
     "/pending",
     response_model=list[PendingStationResponse],
     summary="Find nearby pending stations requiring verification",
+    dependencies=[Depends(rate_limit_dependency("nearby_search", lambda: settings.rate_limit_nearby_per_min))],
 )
 def nearby_pending_stations(
     lat: float = Query(..., ge=-90, le=90),
@@ -198,23 +201,18 @@ def nearby_pending_stations(
     summary="Get active verified fuel station details (Public)",
     dependencies=[Depends(rate_limit_dependency("station_detail", lambda: settings.rate_limit_station_detail_per_min))],
 )
-def get_station(station_id: str, response: Response, db: Session = Depends(get_db)):
-    try:
-        st_uuid = uuid.UUID(station_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid station UUID.")
-
+def get_station(station_id: uuid.UUID, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "public, max-age=30"
 
     def _load():
-        result = query_station_by_id(db, st_uuid)
+        result = query_station_by_id(db, station_id)
         if result is None:
             raise HTTPException(status_code=404, detail="Station not found.")
         st, lat, lng = result
         return _to_station_response(st, lat, lng, datetime.now(timezone.utc))
 
     return public_cache.get_or_set(
-        f"stations:detail:{st_uuid}", settings.cache_station_detail_ttl_seconds, _load
+        f"stations:detail:{station_id}", settings.cache_station_detail_ttl_seconds, _load
     )
 
 
@@ -297,19 +295,14 @@ def submit_station(
     dependencies=[Depends(write_rate_limit("station_confirm"))],
 )
 def confirm_pending_station(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: StationConfirmCreate,
     profile: Profile = Depends(require_trusted_user(settings.min_trust_for_station_confirm)),
     db: Session = Depends(get_db),
 ):
-    try:
-        st_uuid = uuid.UUID(station_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid station UUID.")
-
     return submit_station_confirmation(
         db=db,
-        station_id=st_uuid,
+        station_id=station_id,
         profile=profile,
         decision=payload.decision,
         user_lat=payload.user_lat,
@@ -320,24 +313,20 @@ def confirm_pending_station(
 
 @router.post(
     "/{station_id}/reports",
+    response_model=FuelReportSubmitResponse,
     status_code=201,
     summary="Submit a fuel availability or queue report for a station (Auth required)",
     dependencies=[Depends(write_rate_limit("fuel_report"))],
 )
 def submit_station_report(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: StationReportCreate,
     profile: Profile = Depends(require_trusted_user(settings.min_trust_for_report)),
     db: Session = Depends(get_db),
 ):
-    try:
-        st_uuid = uuid.UUID(station_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid station UUID.")
-
     return submit_fuel_report_service(
         db=db,
-        station_id=st_uuid,
+        station_id=station_id,
         profile=profile,
         fuel_code=payload.fuel_code,
         availability=payload.availability,
@@ -352,42 +341,35 @@ def submit_station_report(
 
 @router.get(
     "/{station_id}/status",
+    response_model=StationStatusResponse,
     summary="Get aggregated fuel availability and queue status for a station (Public)",
     dependencies=[Depends(rate_limit_dependency("station_detail", lambda: settings.rate_limit_station_detail_per_min))],
 )
-def get_station_status(station_id: str, response: Response, db: Session = Depends(get_db)):
-    try:
-        st_uuid = uuid.UUID(station_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid station UUID.")
+def get_station_status(station_id: uuid.UUID, response: Response, db: Session = Depends(get_db)):
     response.headers["Cache-Control"] = "public, max-age=30"
     return public_cache.get_or_set(
-        f"stations:status:{st_uuid}",
+        f"stations:status:{station_id}",
         settings.cache_availability_ttl_seconds,
-        lambda: get_station_status_service(db, st_uuid),
+        lambda: get_station_status_service(db, station_id),
     )
 
 
 @router.post(
     "/{station_id}/confirm-report",
+    response_model=FuelReportSubmitResponse,
     status_code=201,
     summary="Confirm an existing reported fuel status at a station (Auth required)",
     dependencies=[Depends(write_rate_limit("fuel_report"))],
 )
 def confirm_station_report(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: ConfirmReportCreate,
     profile: Profile = Depends(require_trusted_user(settings.min_trust_for_report)),
     db: Session = Depends(get_db),
 ):
-    try:
-        st_uuid = uuid.UUID(station_id)
-    except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid station UUID.")
-
     return confirm_existing_report_service(
         db=db,
-        station_id=st_uuid,
+        station_id=station_id,
         profile=profile,
         fuel_code=payload.fuel_code,
         user_lat=payload.user_lat,

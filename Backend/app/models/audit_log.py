@@ -30,6 +30,8 @@ class AuditLog(Base):
         ForeignKey("profiles.id", ondelete="SET NULL"),
         nullable=True,
     )
+    # 'admin' (JWT admin), 'api_key' (X-Admin-Key) or 'system' (scheduled scripts)
+    actor_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
     action: Mapped[str] = mapped_column(String(80), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(60), nullable=False)
     entity_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)

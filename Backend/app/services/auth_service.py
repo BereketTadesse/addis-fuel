@@ -5,6 +5,7 @@ import jwt
 from jwt import PyJWKClient
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 from app.config import settings
@@ -35,6 +36,32 @@ def verify_supabase_jwt(token: str, *, log_failures: bool = True) -> dict:
         if log_failures:
             logger.warning("auth_failed status=%s reason=%s", exc.status_code, exc.detail)
         raise
+
+
+def verify_request_token(request, token: str, *, log_failures: bool = True) -> dict:
+    """verify_supabase_jwt, memoised on request.state so a request verifies its token only once.
+
+    Both outcomes are cached: the rate limiter verifies first (silently), and the auth
+    dependency later re-raises the same HTTPException and logs it.
+    """
+    state = getattr(request, "state", None)
+    cached = getattr(state, "_jwt_result", None) if state is not None else None
+    if cached is not None and cached[0] == token:
+        result = cached[1]
+        if isinstance(result, HTTPException):
+            if log_failures:
+                logger.warning("auth_failed status=%s reason=%s", result.status_code, result.detail)
+            raise result
+        return result
+    try:
+        claims = verify_supabase_jwt(token, log_failures=log_failures)
+    except HTTPException as exc:
+        if state is not None:
+            state._jwt_result = (token, exc)
+        raise
+    if state is not None:
+        state._jwt_result = (token, claims)
+    return claims
 
 
 def _verify_supabase_jwt(token: str) -> dict:
@@ -128,22 +155,28 @@ def get_or_create_profile(db: Session, claims: dict) -> Profile:
     raw_phone = claims.get("phone") or meta.get("phone")
     phone_number = str(raw_phone).strip()[:20] if raw_phone else None
 
-    stmt = (
-        pg_insert(Profile)
-        .values(
-            id=user_uuid,
-            display_name=str(display_name)[:100],
-            phone_number=phone_number,
-            role=UserRole.DRIVER.value,
-            trust_score=settings.initial_trust_score,
-            is_banned=False,
-        )
-        .on_conflict_do_nothing(index_elements=["id"])
+    values = dict(
+        id=user_uuid,
+        display_name=str(display_name)[:100],
+        phone_number=phone_number,
+        role=UserRole.DRIVER.value,
+        trust_score=settings.initial_trust_score,
+        is_banned=False,
     )
-    db.execute(stmt)
-    db.commit()
+    try:
+        db.execute(pg_insert(Profile).values(**values).on_conflict_do_nothing(index_elements=["id"]))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        logger.warning("profile_phone_conflict user=%s; rejecting registration", user_uuid)
+        raise HTTPException(status_code=409, detail="This phone number is already linked to another account.")
 
     return db.scalars(select(Profile).where(Profile.id == user_uuid)).one()
+
+
+def is_phone_available(db: Session, phone_number: str) -> bool:
+    """Return True when no existing profile uses the given phone number."""
+    return db.scalar(select(Profile.id).where(Profile.phone_number == phone_number).limit(1)) is None
 
 
 def update_profile(db: Session, profile: Profile, payload: ProfileUpdateDTO) -> Profile:
@@ -151,7 +184,11 @@ def update_profile(db: Session, profile: Profile, payload: ProfileUpdateDTO) -> 
         profile.display_name = payload.display_name
     if payload.phone_number is not None:
         profile.phone_number = payload.phone_number
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="This phone number is already linked to another account.")
     db.refresh(profile)
     return profile
 

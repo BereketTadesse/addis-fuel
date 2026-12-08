@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient, isSupabaseConfigured } from "@/lib/supabase";
+import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
 import { resolvePostLoginRoute } from "@/lib/auth-redirect";
 
@@ -113,6 +114,15 @@ export function AuthFormCard({ initialMode = "login" }: AuthFormCardProps) {
     }
     setBusy(true);
     try {
+      const phoneNumber = `+251${phoneDigits}`;
+      const check = await apiFetch<{ available: boolean }>("/api/auth/phone-check", {
+        method: "POST",
+        body: JSON.stringify({ phone_number: phoneNumber }),
+      });
+      if (!check.available) {
+        throw new Error("This phone number is already linked to another account.");
+      }
+
       const supabase = requireSupabase();
       const { data, error: signUpErr } = await supabase.auth.signUp({
         email: email.trim(),
@@ -120,7 +130,7 @@ export function AuthFormCard({ initialMode = "login" }: AuthFormCardProps) {
         options: {
           data: {
             full_name: displayName.trim() || undefined,
-            phone: `+251${phoneDigits}`,
+            phone: phoneNumber,
           },
           emailRedirectTo: `${window.location.origin}/auth/callback`,
         },

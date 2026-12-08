@@ -5,7 +5,7 @@ import threading
 import time
 from fastapi import HTTPException, Request
 from app.config import settings
-from app.services.auth_service import verify_supabase_jwt
+from app.services.auth_service import verify_request_token
 
 logger = logging.getLogger("addis_fuel.security")
 
@@ -97,7 +97,7 @@ def _extract_subject(request: Request, prefer_user_id: bool) -> str:
         if auth.lower().startswith("bearer "):
             token = auth.split(" ", 1)[1].strip()
             try:
-                claims = verify_supabase_jwt(token, log_failures=False)
+                claims = verify_request_token(request, token, log_failures=False)
                 sub = claims.get("sub")
                 if sub:
                     return f"user:{sub}"

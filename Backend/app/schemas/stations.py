@@ -87,3 +87,61 @@ class StationConfirmationResponse(BaseModel):
 
 class DuplicateResolutionInput(BaseModel):
     resolution_notes: str | None = Field(default=None, max_length=500)
+
+
+class FuelReportSubmitResponse(BaseModel):
+    report_id: str
+    station_id: str
+    fuel_code: str
+    current_status: str
+    queue_status: str
+    queue_length: int | None = None
+    waiting_minutes: int | None = None
+    confidence_score: float | None = None
+    has_conflicting_reports: bool = False
+    last_reported_at: datetime | None = None
+    queue_updated_at: datetime | None = None
+    created_at: datetime
+    idempotent_replay: bool
+
+
+class StationStatusFuel(BaseModel):
+    station_fuel_id: str
+    fuel_code: str
+    fuel_name: str
+    availability: str
+    queue_status: str
+    queue_length: int | None = None
+    waiting_minutes: int | None = None
+    confidence_score: float | None = None
+    has_conflicting_reports: bool = False
+    last_reported_at: datetime | None = None
+    queue_updated_at: datetime | None = None
+    is_community_estimate: bool = True
+
+
+class StationStatusResponse(BaseModel):
+    station_id: str
+    name: str | None
+    brand: str | None
+    fuels: list[StationStatusFuel]
+
+
+class UserReportItem(BaseModel):
+    id: str
+    station_id: str
+    station_name: str | None = None
+    fuel_code: str
+    availability: str | None = None
+    queue_status: str | None = None
+    queue_length: int | None = None
+    waiting_minutes: int | None = None
+    is_valid: bool
+    created_at: datetime
+
+
+class PaginatedUserReportsResponse(BaseModel):
+    items: list[UserReportItem]
+    total: int
+    limit: int
+    offset: int

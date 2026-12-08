@@ -1,18 +1,10 @@
-import uuid
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.services.admin_service import get_dashboard_stats
 from app.services.monitoring_service import get_db_storage_monitoring
 
 router = APIRouter()
-
-
-def parse_uuid(raw: str, label: str = "UUID") -> uuid.UUID:
-    try:
-        return uuid.UUID(raw)
-    except ValueError:
-        raise HTTPException(status_code=400, detail=f"Invalid {label}.")
 
 
 @router.get("/dashboard", summary="Get aggregated administration dashboard statistics")

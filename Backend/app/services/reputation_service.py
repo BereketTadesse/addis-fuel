@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config import settings
+from app.timeutils import local_day_start
 from app.models import (
     ConfirmationDecision,
     FuelStation,
@@ -153,7 +154,7 @@ def apply_trust_adjustment(
     delta = _q(raw_delta)
 
     if delta > 0 and not bypass_daily_cap:
-        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        day_start = local_day_start(now)
         gained_today = sum_positive_trust_today(db, user_id, day_start)
         cap = _q(settings.trust_daily_positive_cap)
         remaining = max(Decimal("0.0000"), cap - gained_today)

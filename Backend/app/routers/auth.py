@@ -4,12 +4,16 @@ from app.db import get_db
 from app.dependencies.auth import get_current_user, require_active_user
 from app.models import Profile
 from app.schemas.auth import (
+    PhoneCheckRequest,
+    PhoneCheckResponse,
     ProfileResponse,
     ProfileUpdateDTO,
 )
+from app.schemas.stations import PaginatedUserReportsResponse
 from app.schemas.reputation import PaginatedTrustHistoryResponse, ReputationSummaryResponse
 from app.repositories.trust_event_repository import list_user_trust_events
 from app.services.auth_service import (
+    is_phone_available,
     serialize_profile,
     update_profile,
 )
@@ -20,6 +24,18 @@ from app.services.reputation_service import (
 )
 
 router = APIRouter(prefix="/api/auth", tags=["Auth"])
+
+
+@router.post(
+    "/phone-check",
+    response_model=PhoneCheckResponse,
+    summary="Check whether a +251 phone number is available for registration",
+)
+def check_phone_availability(
+    payload: PhoneCheckRequest,
+    db: Session = Depends(get_db),
+):
+    return {"available": is_phone_available(db, payload.phone_number)}
 
 
 @router.get(
@@ -49,6 +65,7 @@ def update_me(
 
 @router.get(
     "/me/reports",
+    response_model=PaginatedUserReportsResponse,
     summary="List authenticated user's submitted fuel reports",
 )
 def get_my_reports(

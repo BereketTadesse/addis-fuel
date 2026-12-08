@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 from app.config import settings
+from app.timeutils import local_day_start
 from app.models import (
     FuelAvailabilityStatus,
     FuelReport,
@@ -63,7 +64,7 @@ def enforce_report_rate_limits(
     # Lock profile row for transactional consistency
     db.scalars(select(Profile).where(Profile.id == profile_id).with_for_update()).one()
 
-    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    day_start = local_day_start(now)
     reports_today = db.scalar(
         select(func.count(FuelReport.id)).where(
             FuelReport.user_id == profile_id,
@@ -116,7 +117,7 @@ def enforce_station_submit_limit(
         now = datetime.now(timezone.utc)
 
     db.scalars(select(Profile).where(Profile.id == profile_id).with_for_update()).one()
-    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    day_start = local_day_start(now)
     submitted_today = db.scalar(
         select(func.count(FuelStation.id)).where(
             FuelStation.added_by == profile_id,

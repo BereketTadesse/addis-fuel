@@ -74,6 +74,14 @@ class Settings(BaseSettings):
     dashboard_cache_ttl_seconds: int = 30
     admin_require_mfa: bool = False
 
+    # Calendar days for daily limits and caps follow this timezone (Addis is UTC+3).
+    app_timezone: str = "Africa/Addis_Ababa"
+    # Serve /docs, /redoc and /openapi.json. Set ENABLE_API_DOCS=false in production.
+    enable_api_docs: bool = True
+    # Threads for sync endpoints. 0 = db_pool_size + db_max_overflow + 4, so requests queue for a
+    # thread instead of timing out while waiting for a DB connection.
+    worker_threads: int = 0
+
     # API Rate Limiting & Request Protection
     # Public reads are keyed by client IP. Ethiopian mobile carriers put many drivers behind one
     # shared (CGNAT) IP and these responses are cached, so the per-IP limits are deliberately generous;

@@ -1,7 +1,7 @@
 import logging
+import anyio
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy import text
@@ -13,9 +13,20 @@ from app.middleware.security import SecurityHeadersAndSizeLimitMiddleware
 from app.routers import admin, auth, fuel_types, reports, stations
 
 
+def _configure_worker_threads() -> None:
+    """Size the sync-endpoint thread pool to the DB pool.
+
+    With more threads than connections, surplus requests hold a thread while waiting
+    db_pool_timeout_seconds for a connection and then fail; with a matched pool they queue.
+    """
+    threads = settings.worker_threads or (settings.db_pool_size + settings.db_max_overflow + 4)
+    anyio.to_thread.current_default_thread_limiter().total_tokens = max(4, threads)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     configure_logging()
+    _configure_worker_threads()
     init_db()
     yield
     close_db()
@@ -55,9 +66,9 @@ app = FastAPI(
         "- **Database**: Supabase PostgreSQL + PostGIS (10-table SQLAlchemy 2.0 + Alembic schema)\n"
     ),
     version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+    docs_url="/docs" if settings.enable_api_docs else None,
+    redoc_url="/redoc" if settings.enable_api_docs else None,
+    openapi_url="/openapi.json" if settings.enable_api_docs else None,
     openapi_tags=OPENAPI_TAGS,
     swagger_ui_parameters={
         "persistAuthorization": True,
@@ -79,17 +90,9 @@ app.add_middleware(
 
 logger = logging.getLogger("addis_fuel.app")
 
-
-@app.exception_handler(Exception)
-async def unhandled_exception_handler(request: Request, exc: Exception):
-    """Log unexpected errors and return a generic message (no SQL, stack traces or secrets)."""
-    if isinstance(exc, RuntimeError) and "DATABASE_URL is not configured" in str(exc):
-        logger.error("database_not_configured path=%s", request.url.path)
-        return JSONResponse(status_code=503, content={"detail": "Service temporarily unavailable."})
-    logger.error(
-        "unhandled_error path=%s error_type=%s", request.url.path, type(exc).__name__, exc_info=exc
-    )
-    return JSONResponse(status_code=500, content={"detail": "Internal server error."})
+# Unhandled exceptions are turned into generic JSON 500/503 responses by
+# SecurityHeadersAndSizeLimitMiddleware, which sits inside CORSMiddleware so the
+# error responses keep their CORS headers.
 
 
 app.include_router(auth.router)
@@ -100,7 +103,7 @@ app.include_router(admin.router)
 
 
 @app.get("/health", tags=["System"], summary="Liveness check (no DB query)")
-def health():
+async def health():
     return {"ok": True}
 
 

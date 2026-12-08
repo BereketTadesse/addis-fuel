@@ -1,12 +1,16 @@
-from datetime import datetime, timezone
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 from app.db import get_db
 from app.dependencies.auth import require_admin
-from app.models import FuelStation, Profile, VerificationMethod, VerificationStatus
-from app.routers.admin.overview import parse_uuid
-from app.schemas import AdminStationUpdate
-from app.schemas.admin import AdminReasonDTO, AdminStationEditDTO, AdminStationRejectDTO
+from app.models import FuelStation, Profile
+from app.schemas.admin import (
+    AdminReasonDTO,
+    AdminStationEditDTO,
+    AdminStationRejectDTO,
+    StationModerationResponse,
+    StationSoftDeleteResponse,
+)
 from app.services.admin_service import (
     approve_station_admin,
     edit_station_admin,
@@ -21,7 +25,6 @@ from app.services.admin_service import (
     reject_station_admin,
 )
 from app.services.audit_service import record_audit_log
-from app.services.reputation_service import penalize_fake_station, reward_verified_station
 
 router = APIRouter()
 
@@ -93,38 +96,35 @@ def admin_list_outdated_stations(
 
 
 @router.get("/stations/{station_id}", summary="Get full administrative details for a fuel station")
-def admin_station_detail(station_id: str, db: Session = Depends(get_db)):
-    sid = parse_uuid(station_id, "station UUID")
-    return get_admin_station_detail(db, sid)
+def admin_station_detail(station_id: uuid.UUID, db: Session = Depends(get_db)):
+    return get_admin_station_detail(db, station_id)
 
 
-@router.post("/stations/{station_id}/approve", summary="Approve a pending fuel station")
+@router.post("/stations/{station_id}/approve", response_model=StationModerationResponse, summary="Approve a pending fuel station")
 def admin_approve_station(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: AdminReasonDTO | None = None,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    sid = parse_uuid(station_id, "station UUID")
     return approve_station_admin(
         db,
-        station_id=sid,
+        station_id=station_id,
         admin_profile=admin_profile,
         reason=payload.reason if payload else "Approved by administrator",
     )
 
 
-@router.post("/stations/{station_id}/reject", summary="Reject or mark a station for review")
+@router.post("/stations/{station_id}/reject", response_model=StationModerationResponse, summary="Reject or mark a station for review")
 def admin_reject_station(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: AdminStationRejectDTO,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    sid = parse_uuid(station_id, "station UUID")
     return reject_station_admin(
         db,
-        station_id=sid,
+        station_id=station_id,
         admin_profile=admin_profile,
         reason=payload.reason,
         is_fake=payload.is_fake,
@@ -132,18 +132,17 @@ def admin_reject_station(
     )
 
 
-@router.patch("/stations/{station_id}", summary="Edit or deactivate/reactivate a fuel station")
+@router.patch("/stations/{station_id}", response_model=StationModerationResponse, summary="Edit or deactivate/reactivate a fuel station")
 def update_station_admin(
-    station_id: str,
+    station_id: uuid.UUID,
     payload: AdminStationEditDTO,
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    sid = parse_uuid(station_id, "station UUID")
     updates = payload.model_dump(exclude_none=True, exclude={"fuel_codes", "reason"})
     return edit_station_admin(
         db,
-        station_id=sid,
+        station_id=station_id,
         payload_dict=updates,
         fuel_codes=payload.fuel_codes,
         reason=payload.reason,
@@ -151,15 +150,14 @@ def update_station_admin(
     )
 
 
-@router.delete("/stations/{station_id}", summary="Soft-delete (deactivate) a fuel station")
+@router.delete("/stations/{station_id}", response_model=StationSoftDeleteResponse, summary="Soft-delete (deactivate) a fuel station")
 def soft_delete_station_admin(
-    station_id: str,
+    station_id: uuid.UUID,
     reason: str = Query(..., min_length=3, max_length=300),
     admin_profile: Profile | None = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    sid = parse_uuid(station_id, "station UUID")
-    station = db.get(FuelStation, sid)
+    station = db.get(FuelStation, station_id)
     if not station:
         raise HTTPException(status_code=404, detail="Station not found.")
     prev = {"is_active": station.is_active}
