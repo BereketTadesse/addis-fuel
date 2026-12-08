@@ -12,7 +12,9 @@ import type {
   Station,
   StationFuelMeta,
 } from "@/lib/types";
-import { ADDIS_CENTER } from "@/lib/geo";
+import { ADDIS_CENTER, ADDIS_HUBS, haversineMeters } from "@/lib/geo";
+import { useAuth } from "@/components/AuthProvider";
+import { clearStoredLocation, loadStoredLocation, saveStoredLocation } from "@/lib/location-store";
 import { getDemoLiveDoc, getDemoPendingStations } from "@/lib/demo-data";
 import { isFirebaseConfigured, loadFirebase } from "@/lib/firebase-config";
 import { formatRelativeAge } from "@/lib/status";
@@ -22,6 +24,10 @@ import { apiFetch } from "@/lib/api";
 /** Pending stations are read for this area around the user (one range query). */
 const PENDING_FETCH_RADIUS_M = 10_000;
 const LIVE_REFRESH_MS = 120_000;
+/** While the map is open, update the driver's position only after they move this far. */
+const FOLLOW_MIN_MOVE_M = 200;
+/** Ignore GPS readings less precise than this while following (cell-tower guesses jump around). */
+const FOLLOW_MAX_ACCURACY_M = 250;
 const LIVE_CACHE_KEY = "addis_fuel_live_cache_v1";
 const LIVE_TIME_KEY = "addis_fuel_live_time_v1";
 
@@ -103,6 +109,10 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
   const [locationDenied, setLocationDenied] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
   const [activeHub, setActiveHub] = useState<AddisHub | null>(null);
+  const { user: authUser, loading: authLoading } = useAuth();
+  const currentUserId = authUser?.id ?? null;
+  // Who the saved location belongs to (null = guest); kept in a ref so callbacks stay stable
+  const userIdRef = useRef<string | null>(null);
   const [lastUpdatedIso, setLastUpdatedIso] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [uid, setUid] = useState<string>("local_demo_user");
@@ -160,30 +170,54 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
     }
     setLocationError(null);
     return new Promise((resolve) => {
+      const onSuccess = (pos: GeolocationPosition) => {
+        setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        setLocationSource("gps");
+        setLocationAccuracy(Math.round(pos.coords.accuracy));
+        setActiveHub(null);
+        setLocationDenied(false);
+        setLocationError(null);
+        saveStoredLocation({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy),
+          source: "gps",
+          hubId: null,
+          userId: userIdRef.current,
+        });
+        resolve(true);
+      };
+
+      const onFinalError = (err: GeolocationPositionError) => {
+        setLocationDenied(true);
+        if (err.code === err.PERMISSION_DENIED) {
+          setLocationError(
+            "Location permission is blocked. Click the lock/tune icon in your browser's address bar to allow Location, or pick your area below."
+          );
+        } else if (err.code === err.TIMEOUT) {
+          setLocationError("GPS timed out. Try again or pick your neighborhood below.");
+        } else {
+          setLocationError("Could not detect your location. Pick your neighborhood below.");
+        }
+        resolve(false);
+      };
+
       navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-          setLocationSource("gps");
-          setLocationAccuracy(Math.round(pos.coords.accuracy));
-          setActiveHub(null);
-          setLocationDenied(false);
-          setLocationError(null);
-          resolve(true);
-        },
+        onSuccess,
         (err) => {
-          setLocationDenied(true);
+          // On laptops/desktops or indoors, enableHighAccuracy: true often times out;
+          // fall back to standard network/Wi-Fi location unless permission was denied.
           if (err.code === err.PERMISSION_DENIED) {
-            setLocationError(
-              "Location permission is blocked. Click the lock/tune icon in your browser's address bar to allow Location, or pick your area below."
-            );
-          } else if (err.code === err.TIMEOUT) {
-            setLocationError("GPS timed out. Try again or pick your neighborhood below.");
-          } else {
-            setLocationError("Could not detect your location. Pick your neighborhood below.");
+            onFinalError(err);
+            return;
           }
-          resolve(false);
+          navigator.geolocation.getCurrentPosition(onSuccess, onFinalError, {
+            enableHighAccuracy: false,
+            timeout: 10000,
+            maximumAge: 60000,
+          });
         },
-        { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
       );
     });
   }, []);
@@ -372,8 +406,88 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
         .catch(() => {});
     }
     fetchLive().catch(() => {});
+    // Location is resolved by the effect below once we know who is signed in.
+  }, [fetchLive, loadStationsFromApi]);
+
+  // Location on each visit: reuse the location saved in this browser for this user; if there is
+  // none (first visit, expired after 24h, signed out, or a different / newly signed-in account),
+  // ask the browser for GPS. Runs once per signed-in identity, not on every render.
+  const resolvedForRef = useRef<string | undefined>(undefined);
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (authLoading) return;
+    const identity = currentUserId ?? "guest";
+    if (resolvedForRef.current === identity) return;
+
+    // Signed out: forget the previous driver's location (shared phones)
+    if (prevUserIdRef.current && !currentUserId) clearStoredLocation();
+    prevUserIdRef.current = currentUserId;
+    resolvedForRef.current = identity;
+    userIdRef.current = currentUserId;
+
+    const stored = loadStoredLocation(currentUserId);
+    if (stored) {
+      setUserLocation({ lat: stored.lat, lng: stored.lng });
+      setLocationSource(stored.source);
+      setLocationAccuracy(stored.accuracy);
+      setActiveHub(stored.hubId ? ADDIS_HUBS.find((h) => h.id === stored.hubId) ?? null : null);
+      setLocationDenied(false);
+      setLocationError(null);
+      return;
+    }
     retryGeolocation();
-  }, [fetchLive, retryGeolocation, loadStationsFromApi]);
+  }, [authLoading, currentUserId, retryGeolocation]);
+
+  // Follow the driver while the app is open and they are using GPS (not a hand-picked area).
+  // Runs only while the tab is visible, keeps nothing but the latest position (saved in this
+  // browser), and sends no movement trail to the server.
+  useEffect(() => {
+    if (locationSource !== "gps") return;
+    if (typeof navigator === "undefined" || !("geolocation" in navigator)) return;
+
+    let watchId: number | null = null;
+    const stop = () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+    };
+    const start = () => {
+      if (watchId !== null || document.visibilityState !== "visible") return;
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (pos.coords.accuracy > FOLLOW_MAX_ACCURACY_M) return;
+          const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          const prev = locationRef.current;
+          if (prev && haversineMeters(prev.lat, prev.lng, next.lat, next.lng) < FOLLOW_MIN_MOVE_M) {
+            return;
+          }
+          setUserLocation(next);
+          setLocationAccuracy(Math.round(pos.coords.accuracy));
+          saveStoredLocation({
+            ...next,
+            accuracy: Math.round(pos.coords.accuracy),
+            source: "gps",
+            hubId: null,
+            userId: userIdRef.current,
+          });
+        },
+        (err) => {
+          // Permission revoked mid-session: stop quietly; the re-centre button explains it
+          if (err.code === err.PERMISSION_DENIED) stop();
+        },
+        { enableHighAccuracy: true, maximumAge: 30_000, timeout: 30_000 }
+      );
+    };
+    const onVisibility = () => (document.visibilityState === "visible" ? start() : stop());
+
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [locationSource]);
 
   // Pending stations are area-based: read them when the user's area changes,
   // not on the 2-minute timer (each pending doc costs one read).
@@ -408,6 +522,14 @@ export function FuelProvider({ children }: { children: React.ReactNode }) {
     setLocationSource("hub");
     setLocationAccuracy(null);
     setLocationDenied(false);
+    saveStoredLocation({
+      lat: hub.lat,
+      lng: hub.lng,
+      accuracy: null,
+      source: "hub",
+      hubId: hub.id,
+      userId: userIdRef.current,
+    });
   }, []);
 
   const stations = useMemo<Station[]>(() => {

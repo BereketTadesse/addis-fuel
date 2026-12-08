@@ -6,10 +6,13 @@ import {
   adminApi,
   type AdminPendingStationRow,
   type AdminReportRow,
+  type AdminStationDetail,
   type AdminStationRow,
+  type AdminUserDetail,
   type AdminUserRow,
   type AuditLogRow,
   type DashboardOverview,
+  type DbMonitoringInfo,
   type DuplicateCandidateRow,
   type ReputationOverview,
   type SyncLogRow,
@@ -50,25 +53,33 @@ export default function AdminDashboardPage() {
   // Overview
   const [days, setDays] = useState(7);
   const [overview, setOverview] = useState<DashboardOverview | null>(null);
+  const [dbInfo, setDbInfo] = useState<DbMonitoringInfo | null>(null);
 
   // Stations
+  const [stationPreset, setStationPreset] = useState<
+    "all" | "verified" | "inactive" | "fresh_fuel" | "outdated"
+  >("all");
   const [stSearch, setStSearch] = useState("");
   const [stStatusFilter, setStStatusFilter] = useState("");
   const [stPage, setStPage] = useState(0);
   const [stations, setStations] = useState<AdminStationRow[]>([]);
   const [stationsTotal, setStationsTotal] = useState(0);
+  const [stationDetail, setStationDetail] = useState<AdminStationDetail | null>(null);
   const [previewStation, setPreviewStation] = useState<{ name: string; lat: number; lng: number } | null>(null);
 
   // Pending Verification
   const [pendingList, setPendingList] = useState<AdminPendingStationRow[]>([]);
 
   // Users
+  const [userPreset, setUserPreset] = useState<"all" | "active_contributors" | "restricted">("all");
   const [userSearch, setUserSearch] = useState("");
   const [userPage, setUserPage] = useState(0);
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [usersTotal, setUsersTotal] = useState(0);
+  const [userDetail, setUserDetail] = useState<AdminUserDetail | null>(null);
 
   // Reports
+  const [reportPreset, setReportPreset] = useState<"all" | "today">("all");
   const [repFuel, setRepFuel] = useState("");
   const [repPage, setRepPage] = useState(0);
   const [reports, setReports] = useState<AdminReportRow[]>([]);
@@ -93,27 +104,55 @@ export default function AdminDashboardPage() {
     setBusy(true);
     try {
       if (tab === "overview") {
-        setOverview(await adminApi.dashboard(days));
+        const [ov, dbMon] = await Promise.all([
+          adminApi.dashboard(days),
+          adminApi.dbMonitoring().catch(() => null),
+        ]);
+        setOverview(ov);
+        setDbInfo(dbMon);
       } else if (tab === "stations") {
-        const p = new URLSearchParams({ limit: "15", offset: String(stPage * 15) });
-        if (stSearch.trim()) p.set("search", stSearch.trim());
-        if (stStatusFilter) p.set("verification_status", stStatusFilter);
-        const res = await adminApi.stations(p);
+        let res: { items: AdminStationRow[]; total: number };
+        if (stationPreset === "verified") {
+          res = await adminApi.verifiedStations(15, stPage * 15);
+        } else if (stationPreset === "inactive") {
+          res = await adminApi.inactiveStations(15, stPage * 15);
+        } else if (stationPreset === "fresh_fuel") {
+          res = await adminApi.freshFuelStations(15, stPage * 15);
+        } else if (stationPreset === "outdated") {
+          res = await adminApi.outdatedStations(15, stPage * 15);
+        } else {
+          const p = new URLSearchParams({ limit: "15", offset: String(stPage * 15) });
+          if (stSearch.trim()) p.set("search", stSearch.trim());
+          if (stStatusFilter) p.set("verification_status", stStatusFilter);
+          res = await adminApi.stations(p);
+        }
         setStations(res.items);
         setStationsTotal(res.total);
       } else if (tab === "pending") {
         const res = await adminApi.pendingStations(30, 0);
         setPendingList(res.items);
       } else if (tab === "users") {
-        const p = new URLSearchParams({ limit: "15", offset: String(userPage * 15) });
-        if (userSearch.trim()) p.set("search", userSearch.trim());
-        const res = await adminApi.users(p);
+        let res: { items: AdminUserRow[]; total: number };
+        if (userPreset === "active_contributors") {
+          res = await adminApi.activeContributors(15, userPage * 15);
+        } else if (userPreset === "restricted") {
+          res = await adminApi.restrictedUsers(15, userPage * 15);
+        } else {
+          const p = new URLSearchParams({ limit: "15", offset: String(userPage * 15) });
+          if (userSearch.trim()) p.set("search", userSearch.trim());
+          res = await adminApi.users(p);
+        }
         setUsers(res.items);
         setUsersTotal(res.total);
       } else if (tab === "reports") {
-        const p = new URLSearchParams({ limit: "20", offset: String(repPage * 20) });
-        if (repFuel) p.set("fuel_code", repFuel);
-        const res = await adminApi.reports(p);
+        let res: { items: AdminReportRow[]; total: number };
+        if (reportPreset === "today") {
+          res = await adminApi.reportsToday(20, repPage * 20);
+        } else {
+          const p = new URLSearchParams({ limit: "20", offset: String(repPage * 20) });
+          if (repFuel) p.set("fuel_code", repFuel);
+          res = await adminApi.reports(p);
+        }
         setReports(res.items);
         setReportsTotal(res.total);
       } else if (tab === "reputation") {
@@ -137,7 +176,7 @@ export default function AdminDashboardPage() {
     } finally {
       setBusy(false);
     }
-  }, [tab, days, stPage, stSearch, stStatusFilter, userPage, userSearch, repPage, repFuel, auditPage, auditAction]);
+  }, [tab, days, stationPreset, stPage, stSearch, stStatusFilter, userPreset, userPage, userSearch, reportPreset, repPage, repFuel, auditPage, auditAction]);
 
   useEffect(() => {
     loadTab();
@@ -243,32 +282,151 @@ export default function AdminDashboardPage() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {[
-              { label: "Total Stations", val: overview.stations.total },
-              { label: "Verified Stations", val: overview.stations.verified },
-              { label: "Pending Review", val: overview.stations.pending },
-              { label: "Inactive / Rejected", val: overview.stations.rejected_or_inactive },
-              { label: "Fresh Fuel Info", val: overview.stations.fresh_fuel },
-              { label: "Outdated Info", val: overview.stations.outdated },
-              { label: "Registered Users", val: overview.users.total },
-              { label: "Active Contributors", val: overview.users.active_contributors },
-              { label: "Restricted / Banned", val: overview.users.restricted_or_banned },
-              { label: "Reports Today", val: overview.reports.today },
-              { label: `Reports (${overview.days}d)`, val: overview.reports.in_range },
-              { label: "Pending Duplicates", val: overview.pending_duplicates },
+              {
+                label: "Total Stations",
+                val: overview.stations.total,
+                onClick: () => {
+                  setStationPreset("all");
+                  setStStatusFilter("");
+                  setStPage(0);
+                  setTab("stations");
+                },
+              },
+              {
+                label: "Verified Stations",
+                val: overview.stations.verified,
+                onClick: () => {
+                  setStationPreset("verified");
+                  setStPage(0);
+                  setTab("stations");
+                },
+              },
+              {
+                label: "Pending Review",
+                val: overview.stations.pending,
+                onClick: () => setTab("pending"),
+              },
+              {
+                label: "Inactive / Rejected",
+                val: overview.stations.rejected_or_inactive,
+                onClick: () => {
+                  setStationPreset("inactive");
+                  setStPage(0);
+                  setTab("stations");
+                },
+              },
+              {
+                label: "Fresh Fuel Info",
+                val: overview.stations.fresh_fuel,
+                onClick: () => {
+                  setStationPreset("fresh_fuel");
+                  setStPage(0);
+                  setTab("stations");
+                },
+              },
+              {
+                label: "Outdated Info",
+                val: overview.stations.outdated,
+                onClick: () => {
+                  setStationPreset("outdated");
+                  setStPage(0);
+                  setTab("stations");
+                },
+              },
+              {
+                label: "Registered Users",
+                val: overview.users.total,
+                onClick: () => {
+                  setUserPreset("all");
+                  setUserPage(0);
+                  setTab("users");
+                },
+              },
+              {
+                label: "Active Contributors",
+                val: overview.users.active_contributors,
+                onClick: () => {
+                  setUserPreset("active_contributors");
+                  setUserPage(0);
+                  setTab("users");
+                },
+              },
+              {
+                label: "Restricted / Banned",
+                val: overview.users.restricted_or_banned,
+                onClick: () => {
+                  setUserPreset("restricted");
+                  setUserPage(0);
+                  setTab("users");
+                },
+              },
+              {
+                label: "Reports Today",
+                val: overview.reports.today,
+                onClick: () => {
+                  setReportPreset("today");
+                  setRepPage(0);
+                  setTab("reports");
+                },
+              },
+              {
+                label: `Reports (${overview.days}d)`,
+                val: overview.reports.in_range,
+                onClick: () => {
+                  setReportPreset("all");
+                  setRepFuel("");
+                  setRepPage(0);
+                  setTab("reports");
+                },
+              },
+              {
+                label: "Pending Duplicates",
+                val: overview.pending_duplicates,
+                onClick: () => setTab("duplicates"),
+              },
             ].map((card) => (
-              <div key={card.label} className="bg-white border border-[#CBD5E1] rounded-xl p-3">
+              <button
+                key={card.label}
+                type="button"
+                onClick={card.onClick}
+                className="bg-white border border-[#CBD5E1] hover:border-[#00173B] hover:bg-[#F2F3FF] rounded-xl p-3 text-left transition-colors cursor-pointer"
+              >
                 <div className="text-[22px] font-extrabold text-[#00173B] tabular-nums">
                   {card.val}
                 </div>
-                <div className="text-[11px] font-semibold text-[#44474F]">{card.label}</div>
-              </div>
+                <div className="text-[11px] font-semibold text-[#44474F] flex items-center justify-between">
+                  <span>{card.label}</span>
+                  <span className="text-[#0F2C59]">→</span>
+                </div>
+              </button>
             ))}
           </div>
           {overview.latest_sync && (
-            <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 text-[12px]">
-              <strong>Latest OSM Sync:</strong> {overview.latest_sync.trigger_type.toUpperCase()} ·{" "}
-              {overview.latest_sync.status} · Fetched {overview.latest_sync.total_fetched} ·{" "}
-              {formatRelativeAge(overview.latest_sync.started_at)}
+            <button
+              type="button"
+              onClick={() => setTab("sync")}
+              className="bg-white border border-[#CBD5E1] hover:border-[#00173B] rounded-xl p-3 text-[12px] text-left flex items-center justify-between cursor-pointer"
+            >
+              <span>
+                <strong>Latest OSM Sync:</strong> {overview.latest_sync.trigger_type.toUpperCase()} ·{" "}
+                {overview.latest_sync.status} · Fetched {overview.latest_sync.total_fetched} ·{" "}
+                {formatRelativeAge(overview.latest_sync.started_at)}
+              </span>
+              <span className="font-bold text-[#0F2C59]">View Logs →</span>
+            </button>
+          )}
+          {dbInfo && (
+            <div className="bg-white border border-[#CBD5E1] rounded-xl p-3 text-[12px] flex flex-col gap-1">
+              <div className="font-bold text-[#00173B]">
+                Database Storage: {dbInfo.database_size_mb} MB · Active Connections:{" "}
+                {dbInfo.active_connections ?? "n/a"}
+              </div>
+              <div className="text-[#44474F]">
+                Stations {dbInfo.row_counts.fuel_stations ?? 0} · Reports{" "}
+                {dbInfo.row_counts.fuel_reports ?? 0} · Trust Events{" "}
+                {dbInfo.row_counts.trust_score_events ?? 0} · Audit Logs{" "}
+                {dbInfo.row_counts.audit_logs ?? 0}
+              </div>
             </div>
           )}
         </div>
@@ -308,15 +466,40 @@ export default function AdminDashboardPage() {
               className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]"
             >
               <div>
-                <div className="font-bold text-[14px] text-[#00173B]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminApi
+                      .stationDetail(st.id)
+                      .then(setStationDetail)
+                      .catch((err) =>
+                        setNotice({ kind: "error", text: err instanceof Error ? err.message : "Failed to load station details." })
+                      )
+                  }
+                  className="font-bold text-[14px] text-[#00173B] hover:underline text-left"
+                >
                   {st.name ?? "Unnamed"} {st.brand ? `(${st.brand})` : ""}
-                </div>
+                </button>
                 <div className="text-[#44474F]">
                   {st.source} · {st.verification_status} · {st.is_active ? "Active" : "Inactive"} ·{" "}
                   {st.lat.toFixed(5)}, {st.lng.toFixed(5)}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminApi
+                      .stationDetail(st.id)
+                      .then(setStationDetail)
+                      .catch((err) =>
+                        setNotice({ kind: "error", text: err instanceof Error ? err.message : "Failed to load station details." })
+                      )
+                  }
+                  className="px-2.5 py-1.5 rounded-lg bg-[#00173B] text-white font-bold"
+                >
+                  Details
+                </button>
                 <button
                   type="button"
                   onClick={() => setPreviewStation({ name: st.name ?? "Station", lat: st.lat, lng: st.lng })}
@@ -363,6 +546,47 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </div>
+          {stationDetail && (
+            <div className="bg-white border-2 border-[#00173B] rounded-xl p-4 flex flex-col gap-2 text-[12px]">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15px] font-bold text-[#00173B]">
+                  Station Details: {stationDetail.name ?? "Unnamed"}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setStationDetail(null)}
+                  className="px-2 py-1 rounded bg-[#EAEDFF] font-bold"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="text-[#44474F]">
+                ID: <code>{stationDetail.id}</code> · Method: {stationDetail.verification_method ?? "n/a"} ·
+                OSM links: {stationDetail.osm_links.length} · Confirmations: {stationDetail.confirmations.length}
+              </div>
+              <div className="font-bold text-[#00173B] mt-1">Fuel &amp; Queue Status</div>
+              {stationDetail.fuels.length === 0 ? (
+                <p className="text-[#44474F]">No fuel types recorded yet.</p>
+              ) : (
+                stationDetail.fuels.map((f) => (
+                  <div key={f.station_fuel_id} className="bg-[#F2F3FF] rounded-lg p-2">
+                    <strong>{f.fuel_name} ({f.fuel_code}):</strong> {f.availability} · Queue:{" "}
+                    {f.queue_status}
+                    {f.last_reported_at ? ` · Updated ${formatRelativeAge(f.last_reported_at)}` : ""}
+                  </div>
+                ))
+              )}
+              <div className="font-bold text-[#00173B] mt-1">
+                Recent Reports ({stationDetail.recent_reports.length})
+              </div>
+              {stationDetail.recent_reports.map((r) => (
+                <div key={r.id} className="border-b border-[#E2E8F0] py-1">
+                  {r.availability ?? "—"} / {r.queue_status ?? "—"} · {r.validation_status} · by{" "}
+                  {r.user_name ?? r.user_id.slice(0, 8)} · {formatRelativeAge(r.created_at)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -453,15 +677,40 @@ export default function AdminDashboardPage() {
               className="bg-white border border-[#CBD5E1] rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-[12px]"
             >
               <div>
-                <div className="font-bold text-[14px] text-[#00173B]">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminApi
+                      .userDetail(u.id)
+                      .then(setUserDetail)
+                      .catch((err) =>
+                        setNotice({ kind: "error", text: err instanceof Error ? err.message : "Failed to load user details." })
+                      )
+                  }
+                  className="font-bold text-[14px] text-[#00173B] hover:underline text-left"
+                >
                   {u.display_name ?? "Unnamed User"} · {u.role} {u.is_banned ? "(BANNED)" : ""}
-                </div>
+                </button>
                 <div className="text-[#44474F]">
                   Trust {u.trust_score.toFixed(2)} ({u.reputation_level}) · Reports:{" "}
                   {u.total_reports} ({u.validated_reports} validated)
                 </div>
               </div>
               <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    adminApi
+                      .userDetail(u.id)
+                      .then(setUserDetail)
+                      .catch((err) =>
+                        setNotice({ kind: "error", text: err instanceof Error ? err.message : "Failed to load user details." })
+                      )
+                  }
+                  className="px-3 py-1.5 rounded-lg bg-[#00173B] text-white font-bold"
+                >
+                  Details
+                </button>
                 <button
                   type="button"
                   disabled={busy}
@@ -502,6 +751,68 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </div>
+          {userDetail && (
+            <div className="bg-white border-2 border-[#00173B] rounded-xl p-4 flex flex-col gap-2 text-[12px]">
+              <div className="flex items-center justify-between">
+                <h3 className="text-[15px] font-bold text-[#00173B]">
+                  User Details: {userDetail.profile.display_name ?? userDetail.profile.id}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setUserDetail(null)}
+                  className="px-2 py-1 rounded bg-[#EAEDFF] font-bold"
+                >
+                  Close
+                </button>
+              </div>
+              <div className="text-[#44474F]">
+                Trust: <strong>{userDetail.profile.trust_score.toFixed(2)}</strong> (
+                {userDetail.profile.reputation_level}) · Stations verified:{" "}
+                {userDetail.profile.verified_stations_added} · Confirmations:{" "}
+                {userDetail.profile.successful_confirmations}
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    const deltaRaw = window.prompt("Enter trust score delta (e.g. 0.05 or -0.10):");
+                    if (!deltaRaw) return;
+                    const delta = Number(deltaRaw);
+                    if (Number.isNaN(delta) || delta < -1 || delta > 1) {
+                      setNotice({ kind: "error", text: "Invalid score delta (-1.0 to 1.0)." });
+                      return;
+                    }
+                    const reason = askReason("Reason for manual trust adjustment:");
+                    if (!reason) return;
+                    runAction(
+                      () =>
+                        adminApi
+                          .adjustTrust(userDetail.profile.id, delta, "admin_adjustment", reason)
+                          .then(async () => {
+                            setUserDetail(await adminApi.userDetail(userDetail.profile.id));
+                          }),
+                      "Trust score adjusted."
+                    );
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#E2E7FF] text-[#00173B] font-bold"
+                >
+                  Adjust Trust
+                </button>
+              </div>
+              <div className="font-bold text-[#00173B] mt-1">
+                Trust Events ({userDetail.trust_history.length}) · Recent Reports (
+                {userDetail.recent_reports.length})
+              </div>
+              {userDetail.trust_history.slice(0, 5).map((ev) => (
+                <div key={ev.id} className="border-b border-[#E2E8F0] py-1">
+                  {ev.reason}: {ev.score_change >= 0 ? "+" : ""}
+                  {ev.score_change.toFixed(2)} ({ev.previous_score.toFixed(2)} →{" "}
+                  {ev.new_score.toFixed(2)}) · {formatRelativeAge(ev.created_at)}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

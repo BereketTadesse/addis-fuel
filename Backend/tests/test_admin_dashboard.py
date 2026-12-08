@@ -261,3 +261,35 @@ def test_pagination_and_filtering_on_admin_lists():
     assert total == 42
     assert items == []
 
+
+
+def test_dedicated_card_endpoints_registered_and_return_paginated(client, monkeypatch):
+    """Dedicated per-card GET endpoints exist, enforce admin auth, and return paginated results."""
+    c, mock_db = client
+    secret = "test-secret-for-unit-tests-only-123456"
+    monkeypatch.setattr(settings, "supabase_jwt_secret", secret)
+    monkeypatch.setattr(settings, "supabase_url", "https://demo-project.supabase.co")
+    monkeypatch.setattr(settings, "admin_require_mfa", False)
+
+    aid = uuid.uuid4()
+    mock_db.get.return_value = Profile(id=aid, role=UserRole.ADMIN.value, is_banned=False)
+    mock_db.scalar.return_value = 0
+    mock_db.execute.return_value.all.return_value = []
+    mock_db.scalars.return_value.all.return_value = []
+    tok = _make_jwt(secret, str(aid))
+
+    for path in (
+        "/api/admin/stations/verified",
+        "/api/admin/stations/inactive",
+        "/api/admin/stations/fresh-fuel",
+        "/api/admin/stations/outdated",
+        "/api/admin/users/active-contributors",
+        "/api/admin/users/restricted",
+        "/api/admin/reports/today",
+    ):
+        assert c.get(path).status_code == 403
+        res = c.get(path, headers={"Authorization": f"Bearer {tok}"})
+        assert res.status_code == 200
+        body = res.json()
+        assert body["total"] == 0
+        assert body["items"] == []

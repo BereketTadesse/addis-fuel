@@ -35,6 +35,7 @@ export function LeafletMap({
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const leafletRef = useRef<typeof L | null>(null);
+  const userMovedMapRef = useRef(false);
   const [legendOpen, setLegendOpen] = useState(false);
 
   // Initialize Leaflet map once on client
@@ -64,6 +65,10 @@ export function LeafletMap({
         .addTo(map);
 
       markersLayerRef.current = leaflet.layerGroup().addTo(map);
+      // Once the driver drags the map, stop pulling it back to their moving position
+      map.on("dragstart", () => {
+        userMovedMapRef.current = true;
+      });
       mapRef.current = map;
     }
 
@@ -78,11 +83,15 @@ export function LeafletMap({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Pan map when center prop changes
+  // Pan map when center prop changes. When the center is simply the driver's own (moving)
+  // position, skip the pan if they have dragged the map away; a chosen area always pans.
   useEffect(() => {
+    const followingDriver = center.lat === userLocation.lat && center.lng === userLocation.lng;
+    if (followingDriver && userMovedMapRef.current) return;
     if (mapRef.current) {
       mapRef.current.setView([center.lat, center.lng], mapRef.current.getZoom(), { animate: true });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [center.lat, center.lng]);
 
   // Render station & pending markers whenever data/fuel/selection changes
@@ -158,6 +167,7 @@ export function LeafletMap({
   }, [stations, pendingStations, liveDoc, fuel, selectedStationId, userLocation, onSelectStation, onSelectPending]);
 
   const handleRecenter = async () => {
+    userMovedMapRef.current = false;
     if (onRecenter) {
       await onRecenter();
     }

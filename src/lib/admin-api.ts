@@ -179,13 +179,121 @@ export interface ReputationOverview {
   }>;
 }
 
+export interface AdminStationDetail extends AdminStationRow {
+  verification_method: string | null;
+  added_by: { id: string; display_name: string | null; trust_score: number } | null;
+  fuels: Array<{
+    station_fuel_id: string;
+    fuel_code: string;
+    fuel_name: string;
+    availability: string;
+    queue_status: string;
+    queue_length: number | null;
+    waiting_minutes: number | null;
+    confidence_score: number | null;
+    has_conflicting_reports: boolean;
+    last_reported_at: string | null;
+    queue_updated_at: string | null;
+  }>;
+  osm_links: Array<{ id: string; osm_type: string; osm_id: number; last_synced_at: string }>;
+  confirmations: Array<{
+    id: string;
+    user_id: string;
+    user_name: string | null;
+    user_trust_score: number | null;
+    decision: string;
+    distance_meters: number;
+    gps_accuracy_meters: number | null;
+    created_at: string;
+  }>;
+  recent_reports: Array<{
+    id: string;
+    user_id: string;
+    user_name: string | null;
+    availability: string | null;
+    queue_status: string | null;
+    validation_status: string;
+    is_valid: boolean;
+    created_at: string;
+  }>;
+}
+
+export interface AdminUserDetail {
+  profile: AdminUserRow & {
+    reputation_level: string;
+    privileges: Array<{ operation: string; label: string; min_trust_score: number; allowed: boolean }>;
+  };
+  trust_history: Array<{
+    id: string;
+    previous_score: number;
+    new_score: number;
+    score_change: number;
+    reason: string;
+    created_at: string;
+  }>;
+  recent_reports: Array<{
+    id: string;
+    station_name: string | null;
+    availability: string | null;
+    queue_status: string | null;
+    validation_status: string;
+    is_valid: boolean;
+    created_at: string;
+  }>;
+  submitted_stations: Array<{
+    id: string;
+    name: string | null;
+    verification_status: string;
+    created_at: string;
+  }>;
+  station_confirmations: Array<{
+    id: string;
+    station_id: string;
+    decision: string;
+    distance_meters: number;
+    created_at: string;
+  }>;
+}
+
+export interface DbMonitoringInfo {
+  measured_at: string;
+  database_size_mb: number;
+  active_connections: number | null;
+  row_counts: Record<string, number>;
+  note: string;
+}
+
 export const adminApi = {
   dashboard: (days = 7) =>
     apiFetch<DashboardOverview>(`/api/admin/dashboard?days=${days}`, { requireAuth: true }),
+  dbMonitoring: () =>
+    apiFetch<DbMonitoringInfo>("/api/admin/db-monitoring", { requireAuth: true }),
   stations: (params: URLSearchParams) =>
     apiFetch<{ items: AdminStationRow[]; total: number }>(`/api/admin/stations?${params}`, {
       requireAuth: true,
     }),
+  verifiedStations: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminStationRow[]; total: number }>(
+      `/api/admin/stations/verified?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  inactiveStations: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminStationRow[]; total: number }>(
+      `/api/admin/stations/inactive?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  freshFuelStations: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminStationRow[]; total: number }>(
+      `/api/admin/stations/fresh-fuel?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  outdatedStations: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminStationRow[]; total: number }>(
+      `/api/admin/stations/outdated?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  stationDetail: (id: string) =>
+    apiFetch<AdminStationDetail>(`/api/admin/stations/${id}`, { requireAuth: true }),
   pendingStations: (limit = 20, offset = 0) =>
     apiFetch<{ items: AdminPendingStationRow[]; total: number }>(
       `/api/admin/stations/pending?limit=${limit}&offset=${offset}`,
@@ -213,6 +321,18 @@ export const adminApi = {
     apiFetch<{ items: AdminUserRow[]; total: number }>(`/api/admin/users?${params}`, {
       requireAuth: true,
     }),
+  activeContributors: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminUserRow[]; total: number }>(
+      `/api/admin/users/active-contributors?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  restrictedUsers: (limit = 15, offset = 0) =>
+    apiFetch<{ items: AdminUserRow[]; total: number }>(
+      `/api/admin/users/restricted?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
+  userDetail: (id: string) =>
+    apiFetch<AdminUserDetail>(`/api/admin/users/${id}`, { requireAuth: true }),
   banUser: (id: string, ban: boolean, reason: string) =>
     apiFetch(`/api/admin/users/${id}/${ban ? "ban" : "unban"}`, {
       method: "POST",
@@ -223,6 +343,11 @@ export const adminApi = {
     apiFetch<{ items: AdminReportRow[]; total: number }>(`/api/admin/reports?${params}`, {
       requireAuth: true,
     }),
+  reportsToday: (limit = 20, offset = 0) =>
+    apiFetch<{ items: AdminReportRow[]; total: number }>(
+      `/api/admin/reports/today?limit=${limit}&offset=${offset}`,
+      { requireAuth: true }
+    ),
   invalidateReport: (id: string, reason_note: string, apply_penalty: boolean) =>
     apiFetch(
       `/api/admin/reports/${id}/invalidate?apply_penalty=${apply_penalty}&reason_note=${encodeURIComponent(reason_note)}`,

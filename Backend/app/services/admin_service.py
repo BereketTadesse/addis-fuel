@@ -201,29 +201,11 @@ def get_dashboard_stats(db: Session, days: int = 7) -> dict:
     return result
 
 
-def list_admin_stations(
-    db: Session,
-    *,
-    search: str | None = None,
-    verification_status: str | None = None,
-    source: str | None = None,
-    is_active: bool | None = None,
-    limit: int = 25,
-    offset: int = 0,
+def _query_stations_with_filters(
+    db: Session, filters: list, limit: int = 25, offset: int = 0
 ) -> dict:
     safe_limit = min(max(1, limit), 100)
     safe_offset = max(0, offset)
-    filters = []
-    if search and search.strip():
-        q = f"%{search.strip()}%"
-        filters.append(or_(FuelStation.name.ilike(q), FuelStation.brand.ilike(q)))
-    if verification_status:
-        filters.append(FuelStation.verification_status == verification_status)
-    if source:
-        filters.append(FuelStation.source == source)
-    if is_active is not None:
-        filters.append(FuelStation.is_active.is_(is_active))
-
     total = db.scalar(select(func.count(FuelStation.id)).where(*filters)) or 0
     geom = cast(FuelStation.location, Geometry)
     rows = db.execute(
@@ -258,6 +240,89 @@ def list_admin_stations(
         for st, lat, lng in rows
     ]
     return {"items": items, "total": int(total), "limit": safe_limit, "offset": safe_offset}
+
+
+def list_admin_stations(
+    db: Session,
+    *,
+    search: str | None = None,
+    verification_status: str | None = None,
+    source: str | None = None,
+    is_active: bool | None = None,
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    filters = []
+    if search and search.strip():
+        q = f"%{search.strip()}%"
+        filters.append(or_(FuelStation.name.ilike(q), FuelStation.brand.ilike(q)))
+    if verification_status:
+        filters.append(FuelStation.verification_status == verification_status)
+    if source:
+        filters.append(FuelStation.source == source)
+    if is_active is not None:
+        filters.append(FuelStation.is_active.is_(is_active))
+    return _query_stations_with_filters(db, filters, limit=limit, offset=offset)
+
+
+def list_verified_stations(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    return _query_stations_with_filters(
+        db,
+        [
+            FuelStation.is_active.is_(True),
+            FuelStation.verification_status == VerificationStatus.VERIFIED.value,
+        ],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def list_inactive_stations(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    return _query_stations_with_filters(
+        db,
+        [
+            or_(
+                FuelStation.is_active.is_(False),
+                FuelStation.verification_status == VerificationStatus.REJECTED.value,
+            )
+        ],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def list_fresh_fuel_stations(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    fresh_cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.status_expiry_hours)
+    fresh_station_ids = select(StationFuel.station_id).where(
+        StationFuel.last_reported_at >= fresh_cutoff
+    )
+    return _query_stations_with_filters(
+        db,
+        [
+            FuelStation.is_active.is_(True),
+            FuelStation.verification_status == VerificationStatus.VERIFIED.value,
+            FuelStation.id.in_(fresh_station_ids),
+        ],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def list_outdated_fuel_stations(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    fresh_cutoff = datetime.now(timezone.utc) - timedelta(hours=settings.status_expiry_hours)
+    fresh_station_ids = select(StationFuel.station_id).where(
+        StationFuel.last_reported_at >= fresh_cutoff
+    )
+    return _query_stations_with_filters(
+        db,
+        [
+            FuelStation.is_active.is_(True),
+            FuelStation.verification_status == VerificationStatus.VERIFIED.value,
+            ~FuelStation.id.in_(fresh_station_ids),
+        ],
+        limit=limit,
+        offset=offset,
+    )
 
 
 def get_admin_station_detail(db: Session, station_id: uuid.UUID) -> dict:
@@ -571,23 +636,11 @@ def reject_station_admin(
     return {"id": str(st.id), "verification_status": st.verification_status, "is_active": st.is_active}
 
 
-def list_admin_users(
-    db: Session,
-    *,
-    search: str | None = None,
-    banned_only: bool = False,
-    limit: int = 25,
-    offset: int = 0,
+def _query_users_with_filters(
+    db: Session, filters: list, limit: int = 25, offset: int = 0
 ) -> dict:
     safe_limit = min(max(1, limit), 100)
     safe_offset = max(0, offset)
-    filters = []
-    if banned_only:
-        filters.append(Profile.is_banned.is_(True))
-    if search and search.strip():
-        q = f"%{search.strip()}%"
-        filters.append(or_(Profile.display_name.ilike(q), Profile.phone_number.ilike(q)))
-
     total = db.scalar(select(func.count(Profile.id)).where(*filters)) or 0
     rows = db.scalars(
         select(Profile)
@@ -616,6 +669,41 @@ def list_admin_users(
         for p in rows
     ]
     return {"items": items, "total": int(total), "limit": safe_limit, "offset": safe_offset}
+
+
+def list_admin_users(
+    db: Session,
+    *,
+    search: str | None = None,
+    banned_only: bool = False,
+    limit: int = 25,
+    offset: int = 0,
+) -> dict:
+    filters = []
+    if banned_only:
+        filters.append(Profile.is_banned.is_(True))
+    if search and search.strip():
+        q = f"%{search.strip()}%"
+        filters.append(or_(Profile.display_name.ilike(q), Profile.phone_number.ilike(q)))
+    return _query_users_with_filters(db, filters, limit=limit, offset=offset)
+
+
+def list_active_contributors(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    return _query_users_with_filters(
+        db,
+        [Profile.is_banned.is_(False), Profile.total_reports > 0],
+        limit=limit,
+        offset=offset,
+    )
+
+
+def list_restricted_users(db: Session, limit: int = 25, offset: int = 0) -> dict:
+    return _query_users_with_filters(
+        db,
+        [or_(Profile.is_banned.is_(True), Profile.trust_score < settings.min_trust_for_report)],
+        limit=limit,
+        offset=offset,
+    )
 
 
 def get_admin_user_detail(db: Session, user_id: uuid.UUID) -> dict:

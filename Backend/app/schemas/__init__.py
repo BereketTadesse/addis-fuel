@@ -63,10 +63,21 @@ class StationConfirmCreate(BaseModel):
     gps_accuracy_meters: float = Field(ge=0, le=5000)
 
 
+class AdminStationUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=150)
+    brand: str | None = Field(default=None, max_length=100)
+    address: str | None = Field(default=None, max_length=300)
+    verification_status: Literal["pending", "verified", "under_review", "rejected"] | None = None
+    is_active: bool | None = None
+    is_fake: bool = False
+    reason_note: str | None = Field(default=None, max_length=300)
+
+
 __all__ = [
     "FuelReportCreate",
     "StationCreate",
     "StationConfirmCreate",
+    "AdminStationUpdate",
     "ProfileResponse",
     "ProfileUpdateDTO",
 ]
